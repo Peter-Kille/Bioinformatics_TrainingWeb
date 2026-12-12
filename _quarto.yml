@@ -46,6 +46,8 @@ website:
       - section: "Session 6. Microbial community analysis"
         contents:
           - 6.1_metabarcoding.qmd
+          - 6.2_Stats_in_Qiime2.qmd
+          - 6.3_Post_Qiime2.qmd
 
 format:
   html:

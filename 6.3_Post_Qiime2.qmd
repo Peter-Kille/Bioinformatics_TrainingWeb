@@ -1,0 +1,867 @@
+---
+title-block-style: default
+title-block-banner: darkred
+title-block-banner-color: white
+title: "Statisical and Visualisation of Metabarcoding Data"
+subtitle: "Post Qiime2 Aanalysis"
+author: "Dr. Sarah Christofides and Prof. Peter Kille"
+date: today
+affiliation: "Cardiff University"
+---
+
+```{r include=FALSE}
+knitr::opts_chunk$set(eval = FALSE)
+```
+
+For a general introduction to statistics and working in R, go to http://environmentalcomputing.net/ - **highly recommended**! A useful (although more technical) guide to multivariate statistics in particular is found at https://sites.google.com/site/mb3gustame/ (GUSTA ME).
+
+It is recommended that you save and edit a separate copy of this script for every dataset you analyse. Always keep a 'clean' master copy. Don't have just one 'working' copy which you alter for each subsequent dataset - create a new working copy for each new set of data. This will ensure that your past analyses remain reproducible.
+
+Some of the techniques are demonstrated for just one predictor variable. Obviously, you may wish to apply them to more than one predictor. In this case copy, paste and edit chunks of code as needed. As for the script as a whole, DON'T just overwrite bits of code/use the same object names for different things. (For example, if you wish to run a second PERMANOVA call it *pma2* or similar rather than calling both *pma*.) This is a recipe for disaster!!!
+
+---
+
+# READ THIS FIRST: how to adapt this script to your own data
+
+### Conventions used in this annotated version
+
+* `# <-- ADAPT` at the end of a line means **you will almost certainly need to change this line** for your own dataset (a file name, a column name, a threshold, a factor level...).
+* Boxes starting with **ADAPTING:** in the text explain the decisions you need to make.
+
+### The example dataset
+
+The example code uses the QIIME 2 "Moving Pictures" tutorial data: 34 samples of human microbiome from **4 body sites** (gut, tongue, left palm, right palm), taken from **2 subjects** at **up to 5 time points**. The first sample from each subject/site was taken while they were taking antibiotics.
+
+### Step 1: map YOUR metadata onto the roles in this script
+
+Before you change anything, fill in the right-hand column of this table (on paper, or in a comment). Every time you see the example column name in the script, you will replace it with yours.
+
+| Role in the script | Column in the example | Type | Your column name |
+|---|---|---|---|
+| Sample identifier (must match the sample names in `table.qza`) | `sample.id` | ID | |
+| Main categorical predictor (the one you are most interested in) | `body.site` | factor, 4 levels | |
+| Second categorical predictor (for interactions) | `subject` | factor, 2 levels | |
+| A numeric column that should really be a category | `year` | numeric → factor | |
+| A two-level factor where you may want to change the reference level | `reported.antibiotic.usage` | factor (Yes/No) | |
+| A genuinely continuous predictor | `days.since.experiment.start` | numeric | |
+| Confounding variable (calculated by the script) | `depth` | numeric | (keep as is) |
+
+**Column names change when R reads them in.** R replaces hyphens, spaces and other illegal characters with dots: `body-site` becomes `body.site`, `reported-antibiotic-usage` becomes `reported.antibiotic.usage`. Always run `names(metadata)` and use the names R prints, not the names in your spreadsheet.
+
+**Tip:** in RStudio, *Edit > Replace and Find* (Ctrl+Shift+H for the whole file, Ctrl+F for the current file) lets you replace e.g. every `body.site` with `treatment` in one go. Check each replacement rather than clicking "All" blindly.
+
+### Step 2: answer these questions about your experimental design
+
+1. **What is the hypothesis?** Which predictors are you testing, and do you expect them to interact?
+2. **What is one independent replicate?** In the example, the same two people were sampled again and again, so samples from one subject are *not* independent. This matters for PERMANOVA (see the note on `blocks`) and for random forests. If you have repeated measures, nested sampling (e.g. several samples per plot) or paired samples, discuss this with your supervisor before you start.
+3. **How many replicates per group?** Fewer than about 4 per group gives PERMANOVA and pairwise tests very little power, and the ellipses in the NMDS plots cannot be drawn with fewer than 3.
+4. **Is this 16S (bacteria/archaea) or ITS/18S (fungi/eukaryotes)?** Some steps in the metacoder section (removing Archaea, the taxonomy format) depend on it.
+
+---
+
+## Set up the session
+
+### Set the working directory
+
+**ADAPTING:** change the path to the folder that contains your `.qza` files and metadata.
+
+**Knitting gotcha:** when you *knit* an R Markdown file, `setwd()` only lasts until the end of the chunk it is in, and knitr warns about it. Running chunks interactively works fine. If you want to knit, delete the `setwd()` line and instead keep this `.Rmd` file in the same folder as your data (knitr uses the file's own folder as the working directory), or use the commented-out `opts_knit` line.
+
+```{r}
+setwd("~/mydata/Session6")   # <-- ADAPT
+#knitr::opts_knit$set(root.dir = "~/mydata/Session6")   # alternative for knitting
+```
+
+### Install packages
+
+I have included this for the sake of completion, but in fact all the packages you need should be pre-installed on the server. For this reason I have commented out the commands below. If you are working on your own computer you will need to run them once (remove the `#`). qiime2R is not on CRAN, so it is installed from GitHub, which needs the `devtools` package.
+
+```{r}
+#install.packages("devtools")
+#devtools::install_github("jbisanz/qiime2R")
+#install.packages("metacoder")
+#install.packages("randomForest")
+#install.packages("vegan")
+```
+
+### Load packages (you need to do this every time you open R and want to use them)
+
+```{r}
+library(qiime2R)      # reads QIIME 2 .qza artifacts straight into R
+library(metacoder)    # heat trees of taxonomic data
+library(randomForest) # machine-learning classification
+library(vegan)        # community ecology: NMDS, PERMANOVA, dispersion tests (also loads 'permute')
+```
+
+### Set up the colours you're going to use - run this once without changing anything
+
+This is a palette of eleven colours selected for being colour-blind friendly.
+
+**ADAPTING:** throughout the script, groups are coloured with `cbfcol[as.numeric(metadata$some.factor)]`. This turns each factor level into a number (1st level = 1, 2nd level = 2...) and picks that colour from the palette. So the colours follow the **order of the factor levels**, which you set in the metadata-cleaning step. If a factor has more than 11 levels, you will need a bigger palette. The "light" colours are hard to see as small points on a white background; if that is a problem, reorder the palette, e.g. `cbfcol <- cbfcol[c(2,4,6,8,10,1,3,5,7,9,11)]`.
+
+```{r}
+cbfcol<-c(
+  light.orange=rgb(red=255,green=191,blue=127,maxColorValue=255),
+  bright.orange=rgb(red=255,green=127,blue=0,maxColorValue=255),
+  light.green=rgb(red=178,green=255,blue=140,maxColorValue=255),
+  bright.green=rgb(red=50,green=255,blue=0,maxColorValue=255),
+  light.blue=rgb(red=165,green=237,blue=255,maxColorValue=255),
+  bright.blue=rgb(red=25,green=178,blue=255,maxColorValue=255),
+  lilac=rgb(red=204,green=191,blue=255,maxColorValue=255),
+  purple=rgb(red=101,green=76,blue=255,maxColorValue=255),
+  pink=rgb(red=255,green=153,blue=191,maxColorValue=255),
+  red=rgb(red=229,green=25,blue=50,maxColorValue=255),
+  black=rgb(red=0,green=0,blue=0,maxColorValue=255)
+)
+palette(cbfcol)
+
+```
+
+# Prepare the data for analysis
+
+## Bacterial data preparation
+
+We will use a very useful package called qiime2R to read the ASVs in directly from the qza. We will also need a table of metadata.
+
+**ADAPTING:**
+
+* Use the **feature table** produced by DADA2/Deblur (after any filtering you did in QIIME 2), usually called `table.qza`. Do **not** use a rarefied table from `core-metrics-phylogenetic`; this script deals with sequencing depth itself.
+* Use the **same metadata file** you used in QIIME 2. QIIME 2 metadata files often have a second line starting `#q2:types`. That line is not data. The argument `comment.char = "#"` tells R to ignore any line starting with `#`, so the file works with or without it.
+* If your metadata's first column header itself starts with `#` (e.g. `#SampleID`, an older QIIME style), `comment.char = "#"` would delete the header. In that case, remove the `#` from the header in a text editor first.
+
+```{r}
+wholedata<-read_qza("table.qza")   # <-- ADAPT (file name of your feature table)
+
+#Separate just the bacteria (ASV) table from the other information in the artifact
+bact<-wholedata$data
+#In the .qza, ASVs are rows and samples are columns.
+#t() flips it so that SAMPLES ARE ROWS and ASVs ARE COLUMNS, which is the layout vegan expects.
+bact<-as.data.frame(t(bact))
+#Remove the wholedata object to free up memory space
+rm(wholedata)
+
+#Read in the metadata
+#comment.char = "#" skips the "#q2:types" line. Without it that line is read as a
+#sample, and every numeric column (year, month...) is turned into a factor.
+metadata<-read.delim("sample-metadata.tsv", stringsAsFactors = T, comment.char = "#")   # <-- ADAPT (file name)
+
+# The sample ID column can be called sample-id, sampleid, id, SampleID... in different files.
+# Renaming the FIRST column to "sample.id" means the rest of the script works whatever it was called.
+colnames(metadata)[1]<-"sample.id"
+# Look at the column names R has created - these are the names you must use in the rest of the script
+names(metadata)
+```
+
+### Match the samples in the ASV table and the metadata
+
+The rows of `bact` and the rows of `metadata` **must describe the same samples in the same order**. R will not warn you if they don't: it will silently analyse the wrong labels. Samples can also be missing from one or the other (e.g. samples that failed sequencing, or that you filtered out in QIIME 2), so the code below keeps only samples present in both.
+
+```{r}
+#Which samples are in the ASV table but not the metadata, and vice versa? Ideally both are empty: character(0)
+setdiff(rownames(bact), as.character(metadata$sample.id))
+setdiff(as.character(metadata$sample.id), rownames(bact))
+
+#Keep only the samples present in both, then put the ASV table in metadata order.
+#(Using match() alone would create rows of NA if a metadata sample is missing from the ASV table.)
+metadata<-droplevels(metadata[metadata$sample.id %in% rownames(bact),])
+bact<-bact[match(metadata$sample.id, rownames(bact)),]
+
+#VERY IMPORTANT!! Check they are now identical. stopifnot() stops with an error if they are not.
+stopifnot(identical(rownames(bact), as.character(metadata$sample.id)))
+
+#Remove ASVs that now have zero reads in every remaining sample
+bact<-bact[, colSums(bact) > 0]
+dim(bact)   # number of samples, number of ASVs
+```
+
+### Check and clean your metadata
+
+It is important to check that your metadata file is in good shape.
+
+**ADAPTING:** every line below this sentence is an **example** for the Moving Pictures data. Run `summary(metadata)` and `str(metadata)` first, then edit, delete or copy the example lines to fix the problems you actually find in *your* metadata. Running these lines unchanged on a dataset that has no `year` or `body.site` column will give an error (or silently create an empty column).
+
+```{r}
+summary(metadata)
+str(metadata)   # 'Factor' = categorical, 'int'/'num' = numeric
+
+#CHECK: are there any factors which have been read in as numeric? (This will show up in the summary by having min/mean/max rather than the number of observations for each factor level). Example:
+# Year is stored as a number, but we want to compare years as groups, not fit a straight line through them.
+# Typical candidates: year, block, plot number, site number. Leave genuinely continuous
+# variables (e.g. days.since.experiment.start, pH, temperature) as numbers.
+metadata$year<-as.factor(metadata$year)   # <-- ADAPT
+
+#CHECK: are there any misspellings/ inconsistent capital letters in the factors? Example:
+# (In the example data this line changes nothing, as all values are already lower case.)
+metadata$body.site[metadata$body.site=="Gut"]<-"gut"   # <-- ADAPT
+metadata$body.site<-droplevels(as.factor(metadata$body.site))   # <-- ADAPT
+
+#CHECK: are the factors in the order you would like them to be? Example: in a yes/no factor 'no' would by default be the reference level, as it comes first alphabetically. To make 'yes' the reference level:
+# (relevel() only works on factors. The level name must be spelled exactly as in the data.)
+metadata$reported.antibiotic.usage<-relevel(metadata$reported.antibiotic.usage, ref = "Yes")   # <-- ADAPT
+#Change the order of the levels in body site. This order controls colours, legends and the order of
+#pairwise comparisons. Every existing level must be listed exactly: a misspelt level becomes NA!
+metadata$body.site<-factor(metadata$body.site, levels = c("left palm", "right palm", "gut", "tongue"))   # <-- ADAPT
+#Check no NAs were created
+summary(metadata$body.site)
+```
+
+### Calculate the sequencing depth for bacterial samples
+
+NGS sequencing produces uneven numbers of reads for each sample. We are going to explore how many reads each sample has.
+
+**ADAPTING:** 2000 reads is an example threshold. Choose yours by looking at the sorted depths and the rarefaction curve below: you want to drop clear outliers with very few reads without losing whole treatment groups. If you remove samples, do it **here**, before any analysis, so that every later step uses the same samples. The commented-out code below does this.
+
+```{r}
+metadata$depth<-rowSums(bact)
+
+#Look at the range of sequence depth
+metadata$depth[order(metadata$depth)]
+#See which (if any) samples have less than 2000 reads
+metadata[metadata$depth < 2000,]   # <-- ADAPT threshold
+
+#Remove samples below threshold of 2000 reads
+#keep<-metadata$depth >= 2000                    # <-- ADAPT threshold
+#bact<-bact[keep,]
+#metadata<-droplevels(metadata[keep,])
+#bact<-bact[, colSums(bact) > 0]                 # drop ASVs that are now empty
+#table(metadata$body.site)                       # check you still have enough samples per group
+
+#Convert depth to a proportion of the maximum for later use in plotting
+metadata$grad<-metadata$depth/max(metadata$depth)
+```
+
+## Explore the bacterial data
+
+### Plot a rarefaction curve
+
+A rarefaction curve shows how many ASVs are found as more reads are sampled from each sample. If the curves level off, sequencing was deep enough to find most of the ASVs present.
+
+Low step number = detailed but slow, high step number = coarse but fast.
+
+**ADAPTING:** change `body.site` (two places) to the factor you want to colour by. If your samples have a lot of reads (>100 000), increase `step` to keep it fast.
+
+```{r}
+rarecurve(bact, step=250, col=cbfcol[as.numeric(metadata$body.site)], lwd=2, ylab="ASVs", label=FALSE)   # <-- ADAPT
+legend("topright", inset=c(0,0.05),  levels(metadata$body.site), lwd=3, bty="n", cex=0.8, col=cbfcol)   # <-- ADAPT
+#dev.print(pdf, "rarefaction_curve.pdf", height=6,width=9)
+```
+
+# Bray-Curtis NMDS
+
+NMDS is an ordination technique - a way to visualise highly-dimensional data in a lower-dimensional way. NMDS requires use of a distance metric, and Bray-Curtis is commonly used for community data. Points close together on the plot have similar communities.
+
+The quality of the fit is assessed by the stress: <0.05 is excellent, 0.05-0.1 is very good, 0.1-0.2 is adequate, 0.2 - 0.3 can cause problems, > 0.3 you need to increase the number of dimensions (via 'k=') that you allow the ordination to be carried out in.
+
+NMDS starts from random positions, so results differ slightly every run. `set.seed()` makes it repeatable. Check the output says "Best solution repeated" at least once; if not, increase `trymax`.
+
+```{r}
+set.seed(1)
+BCnmds<- metaMDS(bact, trymax = 500, k=2, pc=TRUE,
+                   distance = "bray", autotransform = FALSE)
+BCnmds
+#Shepard diagram: how well the distances on the plot match the real Bray-Curtis distances
+stressplot(BCnmds)
+
+#Plot coloured by sequencing depth (darker red = more reads).
+#If you see a gradient of colour across the plot, depth is affecting community composition.
+#That is why depth is included as a term in the PERMANOVA below.
+plot(BCnmds$points[,2]~BCnmds$points[,1], pch=20, col=rgb(red=1,blue=0,green=0,alpha=metadata$grad), xlab="NMDS1", ylab="NMDS2")
+#dev.print(pdf, "NMDS_depth.pdf")
+```
+
+## Plot by each of the predictors
+
+**ADAPTING:** replace `body.site` with your predictor (it appears 4 times in each plot). If you used `k=3`, you can plot axes 1 and 3 by changing `points[,2]` to `points[,3]` and `choices=c(1,3)` (and fix the axis label). `ordiellipse()` draws 95% confidence ellipses around group centroids and needs at least 3 samples per group.
+
+```{r}
+#Colour by body site
+plot(BCnmds$points[,2]~BCnmds$points[,1], pch=20, col=cbfcol[as.numeric(metadata$body.site)], xlab="NMDS1", ylab="NMDS2")   # <-- ADAPT
+legend("bottomleft",  levels(metadata$body.site), pch=c(20), bty="n", cex=0.8, col=cbfcol)   # <-- ADAPT
+ordiellipse(BCnmds$points, metadata$body.site, choices=c(1,2), conf=0.95, col=cbfcol)   # <-- ADAPT
+
+#Try expanding the axes, e.g. if the legend overlaps points.
+#The xlim/ylim values below suit the example data only: look at range() and choose your own.
+range(BCnmds$points[,1]); range(BCnmds$points[,2])
+plot(BCnmds$points[,2]~BCnmds$points[,1], pch=20, col=cbfcol[as.numeric(metadata$body.site)], xlab="NMDS1", ylab="NMDS2", xlim=c(-6, 4), ylim=c(-2,3))   # <-- ADAPT
+legend("bottomleft",  levels(metadata$body.site), pch=c(20), bty="n", cex=0.8,
+         col=cbfcol)
+  ordiellipse(BCnmds$points, metadata$body.site, choices=c(1,2), conf=0.95, col=cbfcol)
+
+#Add in other predictors you wish to plot!
+#Template for TWO factors at once: colour = body site, symbol shape = subject.
+#pch numbers: 16 = filled circle, 17 = filled triangle, 15 = filled square, 18 = filled diamond
+plot(BCnmds$points[,2]~BCnmds$points[,1],
+     col=cbfcol[as.numeric(metadata$body.site)],          # <-- ADAPT (colour factor)
+     pch=c(16,17,15,18)[as.numeric(metadata$subject)],    # <-- ADAPT (shape factor; max 4 levels here)
+     xlab="NMDS1", ylab="NMDS2")
+legend("bottomleft", levels(metadata$body.site), pch=16, bty="n", cex=0.8, col=cbfcol)
+legend("topleft", levels(metadata$subject), pch=c(16,17,15,18), bty="n", cex=0.8)
+
+#For a CONTINUOUS predictor (e.g. time, pH), colour can't be done this way. Instead, fit it onto the
+#ordination as an arrow with envfit() (shows the direction in which the variable increases):
+#fit<-envfit(BCnmds, metadata[, "days.since.experiment.start", drop=FALSE], permutations=999)   # <-- ADAPT
+#fit
+#plot(fit)
+```
+
+# PERMANOVA
+
+PERMANOVA is the technique you'll use to do formal hypothesis testing on your multivariate dataset, as you would use ANOVA or linear regression on univariate data. The inner workings are different, but the way you specify the input and interpret the output is essentially the same. Like a GLM, PERMANOVA can handle a mix of categorical and continuous predictor (independent/ x) variables. If you aren't sure what those terms mean, now is the time to look them up!
+
+In this example code I use two categorical predictors from the example data, **body site** and **subject**, and test for an effect of each one and their interaction. Obviously for your own data you will need to decide what hypotheses *you* want to test.
+This example uses *method="bray"* which is suitable for community data.
+
+### Check dispersion is equal between groups
+
+Whereas for an ordinary ANOVA you would check for normality and homoscedasticity, PERMANOVA has only one formal assumption: that the dispersions (spread of points) within treatment groups are not significantly different. If they are different, a significant PERMANOVA result could be caused by a difference in spread rather than a difference in average community composition.
+
+`betadisper()` measures each sample's distance from its group centroid. `anova()` gives one overall test; `TukeyHSD()` compares every pair of groups. **Here you WANT non-significant results (P > 0.05).**
+
+**ADAPTING:** make one block of lines for every categorical predictor you will put in the PERMANOVA. (Dispersion tests only make sense for categorical predictors, not continuous ones like depth.)
+
+```{r}
+datdist<-vegdist((bact), method="bray")
+#Check that the site groups AREN'T significantly different to each other
+anova(betadisper(datdist,metadata$body.site))            # <-- ADAPT  overall test
+TukeyHSD(betadisper (datdist,metadata$body.site))        # <-- ADAPT  pairwise
+#Check that the time groups AREN'T significantly different to each other
+anova(betadisper(datdist,metadata$year))                 # <-- ADAPT
+TukeyHSD(betadisper (datdist,metadata$year))             # <-- ADAPT
+#Check that the subject groups AREN'T significantly different to each other
+anova(betadisper(datdist,metadata$subject))              # <-- ADAPT
+TukeyHSD(betadisper (datdist,metadata$subject))          # <-- ADAPT
+```
+
+If the dispersions are not equal between groups, try using a fourth root transformation to squash abundance differences. (This reduces the influence of a few extremely abundant ASVs. Other common choices are converting to relative abundance with `decostand(bact, "total")` or a Hellinger transformation with `decostand(bact, "hellinger")`. Whatever you choose, **use the same transformed data for the PERMANOVA and for the pairwise tests**, and report it in your methods.)
+
+```{r}
+froot<-(bact)^(1/4)
+
+#Test for equal dispersion on fourth root transformed data
+frdist<-vegdist((froot), method="bray")
+#Check that the treatment groups AREN'T significantly different to each other
+anova(betadisper(frdist,metadata$body.site))             # <-- ADAPT
+TukeyHSD(betadisper (frdist,metadata$body.site))         # <-- ADAPT
+#Check that the time groups AREN'T significantly different to each other
+anova(betadisper(frdist,metadata$year))                  # <-- ADAPT
+TukeyHSD(betadisper (frdist,metadata$year))              # <-- ADAPT
+#Check that the subject groups AREN'T significantly different to each other
+anova(betadisper(frdist,metadata$subject))               # <-- ADAPT
+TukeyHSD(betadisper (frdist,metadata$subject))           # <-- ADAPT
+```
+
+### Do the PERMANOVA
+
+We will run PERMANOVA on the transformed data, as it improved the dispersions. The formula contains a very important extra term: depth. This is a confounding variable that needs to be taken into account.
+
+We are using the updated function *adonis2*, with the argument *by = "margin"*. What this means is that the order of terms doesn't affect the *P* value shown for each one: each term is tested after accounting for all the others. This was not the case for the older function *adonis*. For more information on the topic, I recommend https://environmentalcomputing.net/statistics/linear-models/linear-regression/interpret-lm-coeffs/ and https://stats.stackexchange.com/questions/20452/how-to-interpret-type-i-type-ii-and-type-iii-anova-and-manova.
+
+With *by = "margin"*, if the model contains an interaction, *adonis2* does **not** show results for the main effects involved in that interaction, **whether or not the interaction is significant**.
+
+One last note: every time you run PERMANOVA, expect to get slightly different *P* values. This is because there is a random element in how they are estimated. `set.seed()` makes the result repeatable.
+
+**ADAPTING:**
+
+* The formula is `response ~ predictors`. The response is your (transformed) ASV table; the predictors are column names in `metadata`, written exactly as `names(metadata)` shows them.
+* `A + B` tests A and B separately; `A + B + A:B` also tests whether the effect of A depends on B (the interaction). `A*B` is shorthand for `A + B + A:B`.
+* Keep `depth` in every model.
+* Only include an interaction if you have replicates in every combination of the two factors: check with `table(metadata$body.site, metadata$subject)`.
+
+**How to read the output:** each row is a term. `R2` is the proportion of the total variation in community composition explained by that term (e.g. 0.25 = 25%). `F` is the test statistic, `Pr(>F)` the *P* value. Report all of these, e.g. "Body site explained 25% of the variation (PERMANOVA, F = 8.1, R² = 0.25, P = 0.001)".
+
+```{r}
+table(metadata$body.site, metadata$subject)   # <-- ADAPT check every combination has replicates
+
+set.seed(123)
+pma<-adonis2(froot ~ depth + body.site + subject +
+            body.site:subject,                                        # <-- ADAPT
+            method="bray", data=metadata, by="margin", permutations=999)
+#Look at results
+pma
+```
+
+If you **don't** have a significant interaction, remove it and run the model again to get the *P* values for the main effects. (There is no need to change the order of the terms: with *by = "margin"*, order doesn't matter.)
+
+If you **do** have a significant interaction, there is no point in interpreting the main effects separately: go to the pairwise tests for interactions (Scenarios 2 and 3).
+
+```{r}
+set.seed(123)
+pma2<-adonis2(froot ~ depth + body.site + subject,                    # <-- ADAPT
+             method="bray", data=metadata, by="margin", permutations=999)
+pma2
+```
+
+**Advanced: non-independent samples (repeated measures, blocks, paired samples).** By default PERMANOVA shuffles samples freely, which assumes every sample is independent. If samples are grouped (here: repeated samples from the same person; elsewhere: several samples per field plot, tank or patient), you can restrict the shuffling to within those groups with `blocks`. A variable used as a block can't also be tested as a predictor. Ask your supervisor whether this applies to your design.
+
+```{r}
+#perm<-how(nperm = 999, blocks = metadata$subject)                   # <-- ADAPT block variable
+#set.seed(123)
+#pma.blocked<-adonis2(froot ~ depth + body.site, method="bray", data=metadata,
+#                     by="margin", permutations=perm)
+#pma.blocked
+```
+
+### Pairwise tests for PERMANOVA
+
+Often you want to know not just whether a particular factor is significant, but where the differences occur. For an ordinary ANOVA you would use something like a Tukey's post-hoc test, but for PERMANOVA we will have to code it manually. **DON'T PANIC!** The following code will walk you through the process with minimal pain.
+
+Each pairwise function: (1) takes the samples from two groups, (2) runs a PERMANOVA on just those two groups, (3) checks dispersion for that pair (and prints a warning if it is unequal), and (4) adjusts all the *P* values for multiple testing. **Use the `P.adjusted` column for your conclusions, not `Pr(>F)`.**
+
+**Small groups have limited power.** With 4 samples in each of two groups, there are only 35 distinct ways to split them, so the smallest possible P value is about 0.03 *before* adjustment. With many comparisons, nothing may remain significant after adjustment. This is a limitation of the design, not an error in the code.
+
+#### Scenario 1: comparing the levels of a main effect.
+
+The simplest type of pairwise comparison is comparing the levels of a main effect (a term not involved in an interaction). For example, you may want to know if treatment A differs from treatment B, and whether treatment B differs from treatment C.
+
+Start by running the next section **without changing anything** to create the function we will use.
+
+```{r}
+main.effect.pairwise<-function(data, metadata, pair.var, other.terms=NULL, dist.method="bray", P.adj="BH", ...){
+  modlist<-list()
+  metadata[,pair.var]<-as.factor(metadata[,pair.var])
+for(i in levels(metadata[,pair.var])[-1]){
+    for(k in head(levels(metadata[,pair.var]), -1)){
+      if (match(k, levels(metadata[,pair.var])) < match(i, levels(metadata[,pair.var]))){
+    #Create a list containing subsets of the response variables in  pairwise combinations
+    samp.pairs<-data[metadata[,pair.var] %in% c(i,k),]
+    #Create a list containing subsets of the metadata
+    #(droplevels() removes the unused factor levels, which would upset betadisper)
+    met.pairs<-droplevels(metadata[metadata[,pair.var] %in% c(i,k),])
+    #Do the comparisons
+    if (!is.null(other.terms)){
+    form<-as.formula(paste0("samp.pairs ~ ", pair.var, " + ", other.terms))
+    } else
+      form<-as.formula(paste0("samp.pairs ~ ", pair.var))
+    pma.mod<-adonis2(form, data=met.pairs, method = dist.method, by="margin", ...)
+    modlist[[paste(i,k,sep=".")]]<-pma.mod
+    #Dispersion tests for  the pairwise combination datasets
+    disp.model<-anova(betadisper(vegdist(samp.pairs, method=dist.method), met.pairs[,pair.var]))
+  if (disp.model$`Pr(>F)`[!is.na(disp.model$`Pr(>F)`)] < 0.05){    print(paste("Warning: unequal dispersion for", i, "-", k, disp.model$`Pr(>F)`[!is.na(disp.model$`Pr(>F)`)], sep=" "))
+   }
+  }
+ }
+}
+
+#Combine the results into one table and adjust the P values for multiple testing
+full.tab<-do.call(rbind, lapply(modlist, function(x) as.data.frame(x)[pair.var,]))
+rownames(full.tab)<-names(modlist)
+full.tab$P.adjusted <- p.adjust(full.tab$`Pr(>F)`, method = P.adj)
+
+return(full.tab)
+}
+```
+
+Now you can actually run the comparisons! In this example, you're comparing pairs of body sites. Replace these with the column names of the variables you want to compare. The default distance method is "bray", but you can use any of the distances accepted by *adonis2*. The default method for adjusting *P* values for multiple comparisons is Benjamini-Hochberg, but you can use any method accepted by *p.adjust*. Any other arguments you wish to pass to *adonis2* (e.g. `permutations = 9999`) can be added to the end.
+
+If there are other terms you wish to include in the model (i.e. control for), you can add the argument *other.terms*. For example, if you wanted to control for the effect of temperature and genotype, you would add *other.terms="Temperature + Genotype"*. You will usually want to include `depth`.
+
+Use the same (transformed) data as your PERMANOVA: here, `froot`.
+
+```{r}
+set.seed(123)
+mfx.pairs<-main.effect.pairwise(data=froot, metadata=metadata, pair.var="body.site",   # <-- ADAPT
+                                other.terms="depth", dist.method="bray", P.adj="BH")
+mfx.pairs
+```
+
+#### Scenario 2: an interaction where you are only interested in some of the possible comparisons.
+
+Sometimes you want to explore an interaction only by comparing levels of one factor within levels of an interacting factor, rather than doing all possible comparisons. For example, you may want to know if treatment A differs from treatment B at time 2, but you're not interested in whether treatment A at time 1 differs from treatment B at time 2.
+
+* `pair.var` = the factor whose levels are compared with each other (here, body sites)
+* `single.var` = the factor within which the comparisons are made (here, each subject separately)
+
+Start by running the next section **without changing anything** to create the function we will use.
+
+```{r}
+select.interaction.pairwise<-function(data, metadata, pair.var, single.var, other.terms=NULL, dist.method="bray", P.adj="BH", ...){
+  modlist<-list()
+  metadata[,pair.var]<-as.factor(metadata[,pair.var])
+  metadata[,single.var]<-as.factor(metadata[,single.var])
+for(i in levels(metadata[,pair.var])){
+  for(j in levels(metadata[,single.var])){
+    for(k in levels(metadata[,pair.var])){
+      #Only compare each pair once (k comes after i in the level order)
+      if (match(k, levels(metadata[,pair.var])) > match(i, levels(metadata[,pair.var]))){
+    #Create a list containing subsets of the response variables in  pairwise combinations
+    keep<-metadata[,pair.var] %in% c(i,k) & metadata[,single.var]==j
+    samp.pairs<-data[keep,]
+    #Create a list containing subsets of the metadata
+    met.pairs<-droplevels(metadata[keep,])
+    #Skip combinations where one of the two groups has no samples at this level
+    if (nlevels(met.pairs[,pair.var]) < 2) {
+      print(paste("Skipping", i, "vs", k, "within", j, ": one group has no samples"))
+      next
+    }
+        print(paste(i,k, j))
+    #Do the comparisons
+    if (!is.null(other.terms)){
+    form<-as.formula(paste0("samp.pairs ~ ", pair.var, " + ", other.terms))
+    } else
+      form<-as.formula(paste0("samp.pairs ~ ", pair.var))
+    pma.mod<-adonis2(form, data=met.pairs, method = dist.method, by="margin", ...)
+    modlist[[paste(i,k,j,sep=".")]]<-pma.mod
+    #Dispersion tests for  the pairwise combination datasets
+    disp.model<-anova(betadisper(vegdist(samp.pairs, method=dist.method), met.pairs[,pair.var]))
+  if (disp.model$`Pr(>F)`[!is.na(disp.model$`Pr(>F)`)] < 0.05){    print(paste("Warning: unequal dispersion for", i, "-", k, "-", j, disp.model$`Pr(>F)`[!is.na(disp.model$`Pr(>F)`)], sep=" "))
+   }
+   }
+  }
+ }
+}
+
+#Combine the results into one table and adjust the P values for multiple testing
+full.tab<-do.call(rbind, lapply(modlist, function(x) as.data.frame(x)[pair.var,]))
+rownames(full.tab)<-names(modlist)
+full.tab$P.adjusted <- p.adjust(full.tab$`Pr(>F)`, method = P.adj)
+
+return(full.tab)
+}
+```
+
+Now you can actually run the comparisons! In this example, you're comparing pairs of body sites within each subject. Replace these with the column names of the variables you want to compare. The default distance method is "bray", but you can use any of the distances accepted by *adonis2*. The default method for adjusting *P* values for multiple comparisons is Benjamini-Hochberg, but you can use any method accepted by *p.adjust*. Any other arguments you wish to pass to *adonis2* can be added to the end.
+
+If there are other terms you wish to include in the model (i.e. control for), you can add the argument *other.terms*. For example, if you wanted to control for the effect of temperature and genotype, you would add *other.terms="Temperature + Genotype"*.
+
+```{r}
+set.seed(123)
+select.pairs<-select.interaction.pairwise(data=froot, metadata=metadata,
+                                          pair.var="body.site", single.var="subject",   # <-- ADAPT
+                                          other.terms="depth", dist.method="bray", P.adj="BH")
+select.pairs
+```
+
+#### Scenario 3: an interaction where you are interested in all the possible comparisons.
+
+This compares every combination of the two factors with every other combination (e.g. "gut, subject-1" vs "tongue, subject-2"). The number of tests grows quickly: with *g* combinations there are *g(g-1)/2* tests (4 sites x 2 subjects = 8 combinations = 28 tests), so the multiple-testing adjustment becomes severe. Only use this if you genuinely need all of those comparisons.
+
+Start by running the next section **without changing anything** to create the function we will use.
+
+```{r}
+#combn() lists every pair of combinations, so each pair is compared exactly once.
+all.interaction.pairwise<-function(data, metadata, pair.var1, pair.var2, other.terms=NULL, dist.method="bray", P.adj="BH", ...){
+  modlist<-list()
+  #Make one factor that combines the two, e.g. "gut_subject-1"
+  metadata$interaction<-interaction(metadata[,pair.var1], metadata[,pair.var2], sep="_", drop=TRUE)
+  combos<-combn(levels(metadata$interaction), 2)
+  for(n in seq_len(ncol(combos))){
+    g1<-combos[1,n]
+    g2<-combos[2,n]
+    print(paste(g1, "vs", g2))
+    #Create a list containing subsets of the response variables in  pairwise combinations
+    keep<-metadata$interaction %in% c(g1,g2)
+    samp.pairs<-data[keep,]
+    #Create a list containing subsets of the metadata
+    met.pairs<-droplevels(metadata[keep,])
+    #Do the comparisons
+    if (!is.null(other.terms)){
+    form<-as.formula(paste0("samp.pairs ~ interaction + ", other.terms))
+    } else
+      form<-as.formula(paste0("samp.pairs ~ interaction"))
+    pma.mod<-adonis2(form, data=met.pairs, method = dist.method, by="margin", ...)
+    modlist[[paste(g1,g2,sep=" vs ")]]<-pma.mod
+    #Dispersion tests for  the pairwise combination datasets
+    disp.model<-anova(betadisper(vegdist(samp.pairs, method=dist.method), met.pairs[,"interaction"]))
+  if (disp.model$`Pr(>F)`[!is.na(disp.model$`Pr(>F)`)] < 0.05){    print(paste("Warning: unequal dispersion for", g1, "-", g2, disp.model$`Pr(>F)`[!is.na(disp.model$`Pr(>F)`)], sep=" "))
+   }
+  }
+full.tab<-do.call(rbind, lapply(modlist, function(x) as.data.frame(x)["interaction",]))
+rownames(full.tab)<-names(modlist)
+full.tab$P.adjusted <- p.adjust(full.tab$`Pr(>F)`, method = P.adj)
+
+return(full.tab)
+}
+
+```
+
+Now you can actually run the comparisons! In this example, you're comparing every body site/subject combination with every other. Replace these with the column names of the variables you want to compare. The default distance method is "bray", but you can use any of the distances accepted by *adonis2*. The default method for adjusting *P* values for multiple comparisons is Benjamini-Hochberg, but you can use any method accepted by *p.adjust*. Any other arguments you wish to pass to *adonis2* can be added to the end.
+
+If there are other terms you wish to include in the model (i.e. control for), you can add the argument *other.terms*. For example, if you wanted to control for the effect of temperature and genotype, you would add *other.terms="Temperature + Genotype"*.
+
+```{r}
+set.seed(123)
+all.pairs<-all.interaction.pairwise(data=froot, metadata=metadata,
+                                    pair.var1="body.site", pair.var2="subject",   # <-- ADAPT
+                                    other.terms = "depth", dist.method="bray", P.adj="BH")
+
+#Look at the results
+all.pairs
+#Just the significant ones (after adjustment)
+all.pairs[all.pairs$P.adjusted<0.05,]
+```
+
+# Metacoder plots for 16S rRNA gene data
+
+Metacoder produces beautiful plots (heat trees) of taxonomic data. Each node is a taxon; branches connect each taxon to the taxa within it (phylum → class → order...). Node size and colour can show any value you like, e.g. abundance or the difference between two groups. Documentation is available at https://grunwaldlab.github.io/metacoder_documentation/index.html
+
+## Prepare the data for metacoder
+
+```{r}
+#Turn the data into proportions
+#Turn the data around: metacoder wants ASVs as rows and samples as columns
+bactprop<-t(bact)
+#Take proportions and make into percentages
+#margin = 2 makes each SAMPLE (column) sum to 100%. Without it, every value would be divided
+#by the grand total of the whole table, so deeply sequenced samples would dominate the plots.
+bactprop<-as.data.frame(prop.table(as.matrix(bactprop), margin = 2))*100
+colSums(bactprop)[1:5]   # check: should all be 100
+```
+
+## Read in the taxonomy information
+
+**ADAPTING:** use the taxonomy artifact made by `qiime feature-classifier classify-sklearn` on the **same** feature table. Look at a few taxonomy strings with `head(tax$data$Taxon)`. Common formats:
+
+* Greengenes: `k__Bacteria; p__Firmicutes; c__Bacilli; ...`
+* SILVA 138: `d__Bacteria; p__Firmicutes; c__Bacilli; ...` (note **d** for domain)
+* UNITE (fungal ITS): `k__Fungi;p__Ascomycota;c__...`
+
+All three work with the code below. If yours looks different (e.g. no `x__` prefixes), you will need to change `class_regex` in the next section.
+
+```{r}
+tax<-read_qza("taxonomy.qza")   # <-- ADAPT
+head(tax$data$Taxon)
+
+#Add taxonomy column to the bactprop data frame, matching on ASV ID
+bactprop$taxonomy<-tax$data$Taxon[match(rownames(bactprop), tax$data$Feature.ID)]
+#Tidy up names that haven't been formatted properly
+#(These lines repair taxonomy strings in which ';' was replaced by '.', which can happen if the file
+#passed through other software. If your strings look normal they make no change.)
+bactprop$taxonomy<-gsub("\\.__", "", bactprop$taxonomy)
+bactprop$taxonomy<-gsub("\\.([a-z]__)", ";\\1", bactprop$taxonomy)
+```
+
+## Create metacoder (taxmap) object
+
+```{r}
+#Remove reads unassigned at the Kingdom level
+bactprop<-bactprop[grep("^Unassigned", bactprop$taxonomy, invert = T),]
+
+
+#Create taxmap object
+bacttaxmap <- parse_tax_data(bactprop,
+                  class_cols = "taxonomy", # The column in the input table
+                  class_sep = ";", # What each taxon is separated by
+                  class_regex = "([a-z])__(.*)$", # splits "p__Firmicutes" into rank "p" and name "Firmicutes"
+                  class_key = c("tax_rank" = "taxon_rank", "name" = "taxon_name"))
+bacttaxmap
+
+#Remove taxa without names (e.g. "g__" with nothing after it)
+bacttaxmap <- filter_taxa(bacttaxmap, taxon_names != "")
+#Remove Archaea
+#ADAPTING: only relevant for 16S data. Delete or change for ITS/18S data (e.g. remove "Metazoa" or "Plantae").
+bacttaxmap <- filter_taxa(bacttaxmap, taxon_names == "Archaea", subtaxa = TRUE, invert=TRUE)   # <-- ADAPT
+
+#'Collapse' the taxonomy to family level, so the tree is readable.
+#Rank letters: k/d = kingdom/domain, p = phylum, c = class, o = order, f = family, g = genus, s = species.
+#Use "o" or "c" for a simpler tree, "g" for more detail.
+bacttaxmap <- filter_taxa(bacttaxmap, taxon_ranks == "f", supertaxa = TRUE)   # <-- ADAPT
+```
+
+## Plot a 'first attempt' heat tree
+
+Here node size and colour both show `n_obs`: the number of ASVs assigned to each taxon (not the number of reads). Heat tree layouts are random, so each run looks a bit different; add `set.seed()` before it if you want the same layout every time.
+
+```{r}
+set.seed(1)
+heat_tree(bacttaxmap,
+          node_label = taxon_names,
+          node_size = n_obs,
+          node_color = n_obs)
+```
+
+## Plot heat trees for specific sample groups
+
+Calculate the abundance of each taxon in each sample, then the mean for each body site.
+
+**ADAPTING:** change `body.site` to your grouping factor. In the gut-only plot, change `gut` (four places) to one of *your* group names. If the group name contains a space or a hyphen, wrap it in backticks, e.g. `` node_size = `left palm` ``.
+
+```{r}
+#The columns of the abundance table are the sample IDs.
+#Abundance of each taxon in each sample (% of that sample's reads). Also used for the statistics below.
+bacttaxmap$data$tax_abund_samp <- calc_taxon_abund(bacttaxmap, "tax_data",
+                                       cols = as.character(metadata$sample.id))
+#Mean abundance per group.
+#Taking the mean (rather than the sum) makes groups with different numbers of samples comparable.
+bacttaxmap$data$tax_abund <- calc_group_mean(bacttaxmap, "tax_abund_samp",
+                                       cols = as.character(metadata$sample.id),
+                                       groups = as.character(metadata$body.site))   # <-- ADAPT
+bacttaxmap$data$sum_abund <- rowSums(bacttaxmap$data$tax_abund[,-1])
+
+#Plot a heat tree just for gut samples
+set.seed(1)
+bacttaxmap %>%
+  filter_taxa(bacttaxmap$data$tax_abund$gut > 0) %>%      # <-- ADAPT
+  heat_tree(
+          node_label = taxon_names,
+          node_size = gut,                                 # <-- ADAPT
+          node_color = gut,                                # <-- ADAPT
+          initial_layout = "re", layout = "da",
+          title = "Gut",                                   # <-- ADAPT
+          node_color_axis_label = "Mean relative abundance (%)",
+          node_size_axis_label = "Mean relative abundance (%)")
+```
+
+## Differential heat trees for body site
+
+A heat tree matrix compares every pair of groups. Each small tree is one comparison; the large tree at the bottom-left is a key showing the taxon names.
+
+This follows the approach in the metacoder documentation: it compares the **individual samples** of each pair of groups with a Wilcoxon test, and colours taxa by the log2 ratio of the group medians (+1 = twice as abundant, -1 = half as abundant). Taxa that are not significantly different after FDR correction are shown in grey.
+
+**ADAPTING:** change `body.site` to your grouping factor. Note that the Wilcoxon test assumes samples are independent (see the design questions at the top). With very small groups (fewer than about 4 samples), few or no taxa may be significant.
+
+```{r metacoder-matrix}
+#Compare all pairs of groups, taxon by taxon
+bacttaxmap$data$diff_table <- compare_groups(bacttaxmap,
+                                data = "tax_abund_samp",
+                                cols = as.character(metadata$sample.id),
+                                groups = as.character(metadata$body.site))   # <-- ADAPT
+#Correct the P values for the number of taxa tested
+bacttaxmap$data$diff_table$wilcox_p_value <- p.adjust(bacttaxmap$data$diff_table$wilcox_p_value, method = "fdr")
+#Set non-significant differences to 0 so they are drawn grey
+bacttaxmap$data$diff_table$log2_median_ratio[bacttaxmap$data$diff_table$wilcox_p_value > 0.05] <- 0
+
+#Put comparisons in the correct order
+bacttaxmap$data$diff_table<-bacttaxmap$data$diff_table[with(bacttaxmap$data$diff_table, order(treatment_1,treatment_2)),]
+
+#Draw heat tree matrix.
+#Positive values = more abundant in treatment_1 of that comparison; check bacttaxmap$data$diff_table
+#to confirm which group is which before describing a result.
+bacttaxmap %>%
+  heat_tree_matrix(data = "diff_table",
+                   seed = 47,
+                   node_size = sum_abund, #Use total abundance
+                   node_label =  ifelse(sum_abund >= 1, as.character(taxon_names), NA), # only label taxa with >= 1%
+                   node_label_size_trans = "log10 area",
+                   node_label_size_range = c(0.02, 0.03),
+                   node_color = log2_median_ratio,
+                   node_color_range = c("#FF2A00","#DDDDDD","#002AFF"),
+                   node_color_trans = "linear",
+                   node_color_interval = c(-6, 6),   # log2 scale: +/-6 = 64-fold difference
+                   edge_color_interval = c(-6, 6),
+                   row_label_color = "#002AFF",
+                   col_label_color = "#DD2A00",
+                   overlap_avoidance = 0.73,
+                   node_size_axis_label = "Relative abundance",
+                   node_color_axis_label = "Log2 ratio of medians",
+                   key_size = 0.78)
+```
+
+# RandomForests
+
+Random forests are a machine learning technique used to predict whether data can be correctly classified into specific groups. (It is also possible to use random forests to predict values on a continuous scale, but for simplicity that isn't covered here.)
+There is a clear and user-friendly  guide to random forests here:
+https://www.stat.berkeley.edu/~breiman/RandomForests/cc_home.htm.
+For (a lot) more technical detail, the original paper describing method is here: https://link.springer.com/article/10.1023%2FA%3A1010933404324.
+
+**ADAPTING:**
+
+* `y=` is the factor you want to predict. It **must be a factor** for classification; if you give it a number, randomForest silently does regression instead.
+* Random forests need reasonable numbers per class (ideally 10+). With very unequal group sizes, the forest tends to predict the biggest class; look at the per-class errors in the confusion matrix, not just the overall error.
+* **Non-independent samples inflate accuracy.** In the example, samples from the same person at different times are very similar, so the forest partly "recognises the person" rather than the body site. Bear this in mind when interpreting.
+* Results vary between runs: `set.seed()` makes them repeatable.
+
+```{r}
+#Remove very rare ASVs (present in fewer than 3 samples). They can't help classification and slow the forest down a lot.
+bact.rf<-bact[, colSums(bact > 0) >= 3]   # <-- ADAPT (3 is a judgement call)
+dim(bact.rf)
+```
+
+#### Optimise the parameters
+
+First, you need to optimise the settings for your data. Start by choosing the number of trees - more trees means more accuracy but also more computation time. Start by running a RF with a very large number of trees. The resultant graph should show an exponentially decreasing error rate (black line = overall out-of-bag error, coloured lines = each class). Choose the approximate point on the x axis where the error has reached its asymptote, and then round up. This is the number of trees you will use.
+
+Very large numbers of trees can take a long time on big datasets. Start with 10 000; increase it only if the lines haven't flattened out.
+
+```{r}
+set.seed(42)
+plot(randomForest(bact.rf, y=metadata$body.site, proximity = F, keep.forest = F, ntree=10000))   # <-- ADAPT y and ntree
+```
+
+Now you need to optimise the number of variables (*m*, called `mtry`) tried at each split when building the trees. The default is the square root of the number of ASVs. `tuneRF()` tries values of *m* around the default and reports the out-of-bag error for each. Choose the value with the lowest error. Substitute your choice of tree number for `ntreeTry`.
+
+The optional `rfcv()` step below answers a different question: it does **not** optimise *m*, but shows how classification error changes as the **number of ASVs** used is reduced (keeping only the most important ones). This tells you whether a small subset of ASVs classifies as well as all of them. Keep `cv.fold` small (e.g. 5): you cannot have more folds than samples per class.
+
+```{r}
+set.seed(42)
+tuned<-tuneRF(bact.rf, metadata$body.site, ntreeTry = 5000, stepFactor = 1.5, improve = 0.01, trace = TRUE, plot = TRUE)   # <-- ADAPT
+tuned
+
+#Optional: how many ASVs are needed for good classification?
+#set.seed(42)
+#cv.treat<-rfcv(bact.rf, metadata$body.site, cv.fold = 5, ntree = 5000)   # <-- ADAPT
+#plot(cv.treat$error.cv~cv.treat$n.var, type = "S", log = "x", xlab = "No. ASVs used", ylab = "Error rate", ylim = c(0,1), main = "RFCV")
+```
+
+## Run the random forest
+
+Run the random forest (substitute your choice of tree number for ntree and your choice of *m* for mtry). The most important result from a RF is the confusion matrix. The rows represent the true classes, and the columns represent the predicted classes. The matrix shows how many replicates from each true class were placed in each predicted class. The last column shows the proportion of replicates which were not correctly classified.
+
+To judge whether the classification is good, compare the error with what you'd get by guessing: with 4 equal-sized groups, random guessing gets 75% wrong.
+
+```{r}
+#Run a random forest classification for body site
+set.seed(42)
+siteRF<-randomForest(bact.rf, y=metadata$body.site, importance = T, proximity = T, mtry = 25, ntree=50000)   # <-- ADAPT y, mtry, ntree
+siteRF   # prints the overall out-of-bag (OOB) error rate
+#Look at how accurately the classification worked
+siteRF$confusion
+
+#Do an ordination plot based on the random forest (samples that the forest finds hard to tell apart are close together)
+RFplot.site<-MDSplot(siteRF, metadata$body.site, palette = cbfcol, xlim=c(-1,1), ylim=c(-1,1))   # <-- ADAPT
+#Add 95% confidence intervals
+ordiellipse(RFplot.site, metadata$body.site,conf=0.95,col=cbfcol,lwd=2,draw="lines")   # <-- ADAPT
+#Add a legend
+legend("topleft",  c(levels(metadata$body.site)), pch=c(20), bty="n", cex=0.8, col=cbfcol)   # <-- ADAPT
+```
+
+## Find which variables were most important in the classification
+The beauty of random forests is that they tell you not only how good the classification was, but also which variables (ASVs in the case of 16S data) were most important in determining the classification. This is calculated by randomly shuffling the values for each variable in turn, and comparing how much worse the error rate was for the shuffled data compared to the real data. The difference is the mean decrease in accuracy (MDA) for that variable. The random forest also calculates the Gini for each variable, which is a quick-and-dirty approximation of the MDA.
+**N.B.** Note that importance scores are only comparable within, not between, random forests. An "important" ASV is useful for telling groups apart; that doesn't tell you which group it is more abundant in. Look at the per-class columns of `importance()` or plot its abundance by group.
+
+```{r}
+#Plot two measures of which variables were most important
+varImpPlot(siteRF, label=NA)
+#If you want to, look at the whole list
+importance(siteRF)
+```
+
+### Choose a subset of the most important variables
+
+Often you will want to pick out the most important variables to explore them further. How many you choose is up to you, and there is no right answer. In looking at the graphs above, you can often see a 'break point' where there a group of variables with much higher MDAs than the rest. This example chooses the top 20 variables.
+
+The last line needs the `tax` object created in the metacoder section; if you skipped that section, run `tax<-read_qza("taxonomy.qza")` first.
+
+```{r}
+#Extract the importance scores as a data frame
+site.top.vars<-as.data.frame(importance(siteRF))
+#Sort them in descending order of MDA and take the top 20
+site.top.vars<-site.top.vars[order(site.top.vars$MeanDecreaseAccuracy, decreasing = T)[1:20],]   # <-- ADAPT number
+
+#See what they are!
+site.top.vars$taxonomy<-tax$data$Taxon[match(rownames(site.top.vars), tax$data$Feature.ID)]
+site.top.vars[, c("MeanDecreaseAccuracy", "taxonomy")]
+```
+
+# Record your software versions
+
+Results can change between package versions. Save this output with your results and report the key versions (R, vegan, randomForest, metacoder) in your methods.
+
+```{r}
+sessionInfo()
+```
+
+---
+
+# Appendix: changes made in the December 2026 review
+
+For instructors: a list of the changes from the original 2021 script.
+
+1. **Metadata import:** added `comment.char = "#"` so the QIIME 2 `#q2:types` line isn't read as a sample (it turned numeric columns into factors). First column renamed to `sample.id` so other ID headers work.
+2. **Sample matching:** samples missing from either file are now dropped explicitly, and a `stopifnot()` check replaces the visual `all.equal()` check. Empty ASVs are removed.
+3. **Comment fix:** after `t()`, samples are rows and ASVs columns (the original comment said the reverse).
+4. **NMDS:** `pc = TRUE` (was the string `"TRUE"`); `set.seed()` and `stressplot()` added; y-axis label NMDS3 → NMDS2.
+5. **PERMANOVA:** text and code referred to columns from another dataset (`stream`, `surface`, `Location`, `Sample.details`); replaced with `body.site` and `subject`. Duplicate heading removed. Clarified that `by = "margin"` never reports main effects contained in an interaction, and that reordering terms is unnecessary. Added `anova()` overall dispersion tests and an optional `blocks` example for non-independent samples.
+6. **Pairwise tests:** now use the same transformed data (`froot`) as the PERMANOVA. `grep()` replaced with `match()` (partial matching broke with similar level names). Scenario 1's `i != k` test ran some pairs twice when a factor had 4 or more levels (e.g. B–C and C–B), which also inflated the BH correction; it now runs each pair once. Result tables built with `rbind` so `p.adjust()` gets numeric P values. Scenario 2 skips empty combinations. **Scenario 3 rewritten with `combn()`:** the original loop never compared some pairs (e.g. level A × time 2 vs level B × time 1).
+7. **Metacoder:** `prop.table(..., margin = 2)` so each sample sums to 100% (the original divided by the grand total). `metadata$index` (non-existent column) → `metadata$sample.id`. Group means instead of sums. Differential matrix now uses per-sample Wilcoxon tests with FDR correction and log2 median ratios (the original statistic ranged from -∞ to 1, so the -6 to 6 colour interval didn't fit). Axis labels corrected.
+8. **Random forests:** rare ASVs filtered; `set.seed()` added; the `rfcv()` step was described as optimising *m* (`mtry`) but actually varies the number of predictors, so `tuneRF()` is now used for *m* and `rfcv()` kept as optional with `cv.fold = 5` (100 folds exceeded the samples per class). Default first-pass tree number reduced from 100 000 to 10 000. Object `RFplot.surface` renamed `RFplot.site`.
+9. Added `sessionInfo()` at the end.

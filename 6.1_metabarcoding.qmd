@@ -72,7 +72,7 @@ qiime tools import \
 
 Henceforth, I have removed some parts of the script! Every time you see **YOURFILE**, it's up to you to replace it with the correct file name.
 
-# Demultiplexing
+# Demultiplexing (if required)
 
 As mentioned above, this step would normally be done automatically be the sequencing centre. However, it's good to have a go at demultiplexing as there are still occasions when it needs to be done manually.
 
@@ -97,7 +97,60 @@ qiime demux summarize \
 
 Have a look at the qzv file. What does it tell you about the data?
 
-# Quality filtering and counting
+**Always review the *Interactive Quality Plot* in the demux.qzv file to determine the trimming parameters used in dada2**
+
+::: {.callout-note collapse="true"}
+# Importing Single and Paired End and Demuxed Data
+
+If you are provided with files that are separated by into fastq files each representing a specific sample (i.e. demuxed at source) then you can import them by using a manifest.Make sure the **sample-id** matches that you use in you metadata file.
+
+## For single end reads:
+
+manifest structure (tab delineated)
+
+```{bash}
+sample-id absolute-filepath
+sample-1  /scratch/microbiome/sample1_R1.fastq.gz
+sample-2  /scratch/microbiome/sample2_R1.fastq.gz
+```
+
+```{bash}
+qiime tools import \
+     --type 'SampleData[SequencesWithQuality]' \
+     --input-path manifest.tsv \
+     --input-format SingleEndFastqManifestPhred33V2 \
+     --output-path demux.qza
+
+qiime demux summarize \
+  --i-data demux.qza \
+  --o-visualization demux.qzv
+```
+
+## For paired end reads:
+
+manifest structure (tab delineated)
+
+```{bash}
+sample-id forward-absolute-filepath   reverse-absolute-filepath
+sample-1  /scratch/microbiome/sample1_R1.fastq.gz  /scratch/microbiome/sample1_R2.fastq.gz
+sample-2  /scratch/microbiome/sample2_R1.fastq.gz  /scratch/microbiome/sample2_R2.fastq.gz
+```
+
+```{bash}
+qiime tools import \
+     --type 'SampleData[PairedEndSequencesWithQuality]' \
+     --input-path manifest.tsv \
+     --input-format PairedEndFastqManifestPhred33V2 \
+     --output-path demux.qza
+
+qiime demux summarize \
+  --i-data demux.qza \
+  --o-visualization demux.qzv
+
+```
+:::
+
+# Quality filtering and counting - single end
 
 The next step in the process does two things at once. Firstly, it quality checks the data. It removes any PhiX reads leftover from the sequencing, checks for low quality reads, and removes chimeras (hybrid reads created when two PCR products get erroneously stuck together). Secondly, it counts how many times each unique sequence (ASV) occurs in each sample.
 
@@ -107,11 +160,14 @@ Have a look at the help page for this command at [https://amplicon-docs.qiime2.o
 
 - What are the *p-trim-left* and *p-trunc-len* options doing? Would there be a better way to have dealt with this problem in the data? HINT: it would need to be done before reading into QIIME!
 
+The following script can be refined to trim the start and length of both read. Remember to review **Interactive quality plot** of the demux.qzv file to optimise your trimming - this will allow you to replace \[num\] in the following script with the optimal val
+
 ```{bash}
 qiime dada2 denoise-single \
-  --i-demultiplexed-seqs [YOURFILE] \
-  --p-trim-left 0 \
-  --p-trunc-len 120 \
+  --i-demultiplexed-seqs [YOUR demux.qza] \
+  --p-trim-left [num] \
+  --p-trunc-len [num] \
+  --p-n-threads 4 \
   --o-representative-sequences rep-seqs.qza \
   --o-table table.qza \
   --o-denoising-stats stats.qza \
@@ -119,6 +175,56 @@ qiime dada2 denoise-single \
 ```
 
 This command produces three outputs. One is the table (how many reads per ASV per sample). Another is the representative sequences: for each ASV, it marries up the identifier with the actual sequence. Finally, there are some stats on the process.
+
+::: {.callout-note collapse="true"}
+## For paired end data
+
+The following script can be refined to trim the start and length of both read. Remember to review **Interactive quality plot** of the demux.qzv file to optimise your trimming - this will allow you to replace \[num\] in the following script with the optimal values.
+
+```{bash}
+qiime dada2 denoise-paired \
+  --i-demultiplexed-seqs [YOUR demux.qza] \
+  --p-trim-left-f [num] \
+  --p-trunc-len-f [num] \
+  --p-trim-left-r [num] \
+  --p-trunc-len-r [num] \
+  --p-n-threads 4 \
+  --p-min-overlap 8 \
+  --o-representative-sequences rep-seqs.qza \
+  --o-table table.qza \
+  --o-denoising-stats stats.qza \
+  --o-base-transition-stats base-transition-stats.qza
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Trimming with Cutadapt
+
+You may be provided with data which contains both indexes and primers - if you do not remove these it will impact your analysis substantially (the most obvious indication is that your bray_curtis plots look like star fish - points lying on straight lines from central node). If this happens review what you know about the sequences and ensure all primers and indexes are removed from the sequences. One method that can be used is to exploit a program called cutadapt which find defined sequences (the 3' of primers or the indices themselves) and removes these sequences and all sequences before (5') of these sequences provided. **DO NOT BEFORE DADA2** The command looks like:
+
+### Single end
+
+```{bash}
+qiime cutadapt trim-single \
+  --i-demultiplexed-sequences demux-single.qza \
+  --p-front FORWARD_PRIMER_SEQ \
+  --p-discard-untrimmed \
+  --o-trimmed-sequences trimmed-seqs.qza \
+  --verbose
+```
+
+### Paired end
+
+```{bash}
+qiime cutadapt trim-paired \
+  --i-demultiplexed-sequences demux-paired-end.qza \
+  --p-front-f FORWARD_PRIMER_SEQ \
+  --p-front-r REVERSE_PRIMER_SEQ \
+  --p-discard-untrimmed \
+  --o-trimmed-sequences trimmed-seqs.qza \
+  --verbose
+```
+:::
 
 Having produced our outputs, we can run some summaries to see how it's gone.
 
@@ -169,6 +275,20 @@ qiime taxa barplot \
 ```
 
 Download the qzv and have a play with the options!
+
+::: {.callout-note collapse="true"}
+## Export Taxonomy Count Data
+
+If you need to export a count matrix showing representation of taxa at a specific phylogenegtic level for each of your samples - this can be done by *collapsing* the data into a table. The following command performed this for level 6 data. These numbers roughly map on to these classification levels - 0 = Domain, 1 = Kingdom, 2 = Phylum, 3 = Class, 4 = Order, 5 = Family, 6 = Genus, 7 = Species.
+
+```{bash}
+qiime taxa collapse \
+  --i-table table.qza \
+  --i-taxonomy taxonomy.qza \
+  --p-level 6 \
+  --o-collapsed-table table-l6.qza
+```
+:::
 
 # Alpha and beta diversity analysis
 
@@ -285,6 +405,79 @@ qiime diversity alpha-rarefaction \
 The visualization will have two plots. The top plot is an alpha rarefaction plot, and is primarily used to determine if the richness of the samples has been fully observed or sequenced. If the lines in the plot appear to “level out” (i.e., approach a slope of zero) at some sampling depth along the x-axis, that suggests that collecting additional sequences beyond that sampling depth would not be likely to result in the observation of additional features. If the lines in a plot don’t level out, this may be because the richness of the samples hasn’t been fully observed yet (because too few sequences were collected), or it could be an indicator that a lot of sequencing error remains in the data (which is being mistaken for novel diversity).
 
 The bottom plot in this visualization is important when grouping samples by metadata. It illustrates the number of samples that remain in each group when the feature table is rarefied to each sampling depth. If a given sampling depth d is larger than the total frequency of a sample s (i.e., the number of sequences that were obtained for sample s), it is not possible to compute the diversity metric for sample s at sampling depth d. If many of the samples in a group have lower total frequencies than d, the average diversity presented for that group at d in the top plot will be unreliable because it will have been computed on relatively few samples. When grouping samples by metadata, it is therefore essential to look at the bottom plot to ensure that the data presented in the top plot is reliable.
+
+# Statistics - what are the statistically dependable changes in taxonomic representation ?
+
+You can perform a level of statistic analsyis in Qiime2 - [Statistics - what are the statistically dependable changes in taxonomic representation ?]
+
+**This can only take you so far - for more robust statistical analsyis see Post-Qiime2 analysis in R
+
+# Post-Qiime2 analysis in R
+
+The qiime2 pipeline is just the start of the analysis of molecular taxonomic community analysis. Many people take the primary Qiime2 output and import into R and use an array of R packages to perform addition insight into the data. A guide is provided that takes you through a number of the common analyses you can perform - you will need to customize the script based on your experimental design and metadata that you are using to drive you community comparisons - [Post-Qiime2 analysis].
+
+::: {.callout-note collapse="true"}
+# Exporting data from Qimme2
+
+Yout can export data from Qiime2 at nearly every step so it can be read in excel or in a text browser - here are a few exports I have found useful:
+
+## Export you rep-seqs as fasta file
+
+```{bash}
+qiime tools export \
+        --input-path rep-seqs.qza \
+        --output-path [export_path]
+        
+# Exported file
+[export_path]/rep-sequences.fasta
+```
+
+## feature table to biome and biome to tsv
+
+```{bash}
+qiime tools export \
+        --input-path table.qza \
+        --output-path [export_path]
+
+# Exported file
+[export_path]/feature-table.biom
+
+biom convert \
+        -i [export_path]/feature-table.biom" \
+        -o [export_path]/feature-table.tsv --to-tsv
+```
+
+## Export Taxonomic assignments
+
+```{bash}
+qiime tools export \
+        --input-path taxonomy.qza \
+        --output-path [export_path]
+        
+# Exported file
+[export_path]/taxonomy.tsv     
+        
+```
+
+## Export rooted tree and alignments
+
+```{bash}
+qiime tools export \
+        --input-path rooted-tree.qza \
+        --output-path [export_path]
+
+# Exported file
+[export_path]/tree.nwk
+
+# Export the represented sequences
+qiime tools export \
+  --input-path masked-aligned-rep-seqs.qza \
+  --output-path [export_path]
+
+# Exported file
+mv [export_path]/aligned-dna-sequences.fasta
+```
+:::
 
 ::: {.callout-note collapse="true"}
 ## Worked Example - QIIME

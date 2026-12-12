@@ -1,0 +1,124 @@
+---
+title-block-style: default
+title-block-banner: darkred
+title-block-banner-color: white
+title: "performing PERMANOVA in Qiime2"
+subtitle: "Qiime2 Stats"
+author: "Dr. Sarah Christofides and Prof. Peter Kille"
+date: today
+affiliation: "Cardiff University"
+---
+
+```{r include=FALSE}
+knitr::opts_chunk$set(eval = FALSE)
+```
+
+PERMANOVA tests whether community composition differs between groups of samples. QIIME 2 runs it on a **distance matrix** (`.qza`), so you need one of those first.
+
+The examples below use the QIIME 2 "Moving Pictures" tutorial data (the same data as the R workflow). Commands are written for a Linux/macOS terminal with QIIME 2 activated; the `\` at the end of a line means the command continues on the next line.
+
+## Step 1: Get a distance matrix
+
+**Option A: you've already run `core-metrics-phylogenetic`.** It writes four distance matrices into its output folder:
+
+| File | What it measures |
+|------------------------------------|------------------------------------|
+| `bray_curtis_distance_matrix.qza` | Abundance-weighted; the same metric as the R script |
+| `jaccard_distance_matrix.qza` | Presence/absence only |
+| `unweighted_unifrac_distance_matrix.qza` | Presence/absence, taking phylogeny into account |
+| `weighted_unifrac_distance_matrix.qza` | Abundance plus phylogeny |
+
+**Option B: make one yourself.**
+
+```{bash}
+qiime diversity beta \
+  --i-table table.qza \
+  --p-metric braycurtis \
+  --o-distance-matrix bray_curtis_distance_matrix.qza
+```
+
+::: callout-important
+## Sequencing depth
+
+`core-metrics` handles uneven depth by **rarefying**, which subsamples every sample to the same number of reads (set with `--p-sampling-depth`). Option B doesn't rarefy, so use a rarefied table, or use the R script, which puts depth into the model as a term instead.
+:::
+
+## Step 2a: One categorical factor (`beta-group-significance`)
+
+Use this when you have **one** grouping column, such as body site.
+
+```{bash}
+qiime diversity beta-group-significance \
+  --i-distance-matrix core-metrics-results/bray_curtis_distance_matrix.qza \
+  --m-metadata-file sample-metadata.tsv \
+  --m-metadata-column body-site \
+  --p-method permanova \
+  --p-pairwise \
+  --p-permutations 999 \
+  --o-visualization bray-body-site-permanova.qzv
+```
+
+| Option | What it does |
+|------------------------------------|------------------------------------|
+| `--m-metadata-column` | The grouping column, spelled exactly as in your metadata file. **Change this for your data.** |
+| `--p-method permanova` | Runs PERMANOVA. |
+| `--p-pairwise` | Also compares every pair of groups. The `q-value` column is the P value adjusted for multiple testing (Benjamini–Hochberg). |
+| `--p-permutations 999` | How many times the labels are shuffled. 999 is standard. |
+
+### Check the assumption with PERMDISP
+
+Use the same command with `--p-method permdisp`. As in the R script, you want this result to be **non-significant**: the spread of points should be similar in every group.
+
+```{bash}
+qiime diversity beta-group-significance \
+  --i-distance-matrix core-metrics-results/bray_curtis_distance_matrix.qza \
+  --m-metadata-file sample-metadata.tsv \
+  --m-metadata-column body-site \
+  --p-method permdisp \
+  --o-visualization bray-body-site-permdisp.qzv
+```
+
+## Step 2b: Several factors, interactions or continuous variables (`adonis`)
+
+Use `adonis` when you want to test more than one factor at once, an interaction, or a numeric variable such as time.
+
+```{bash}
+qiime diversity adonis \
+  --i-distance-matrix core-metrics-results/bray_curtis_distance_matrix.qza \
+  --m-metadata-file sample-metadata-adonis.tsv \
+  --p-formula "body_site*subject" \
+  --p-permutations 999 \
+  --o-visualization bray-adonis.qzv
+```
+
+- **Formula syntax:** `A+B` tests each factor separately. `A*B` tests each factor plus their interaction (`A+B+A:B`).
+- **Column names:** the formula is passed to R, so names containing hyphens (`body-site`) can fail. Make a copy of the metadata file and rename those columns with underscores (`body_site`, `reported_antibiotic_usage`). That copy is the `sample-metadata-adonis.tsv` in the command above.
+- **Term order:** QIIME 2's `adonis` tests terms sequentially (check this for your QIIME 2 version), so each term is tested after the terms listed before it. Put variables you want to control for first, e.g. `"subject+body_site"`. The R script uses `by = "margin"` instead, where order doesn't matter, so its numbers can differ.
+
+## Step 3: View the results
+
+```{bash}
+qiime tools view bray-body-site-permanova.qzv
+```
+
+You can also drag the `.qzv` file onto <https://view.qiime2.org>.
+
+What to report:
+
+- **Pseudo-F**: the test statistic.
+- **p-value**: whether the groups differ. For pairwise comparisons, report the **q-value**.
+- **R²** (from `adonis` only): the proportion of variation explained.
+
+::: callout-tip
+## Example write-up
+
+"Community composition differed between body sites (PERMANOVA on Bray–Curtis, pseudo-F = 25.4, P = 0.001, 999 permutations)."
+:::
+
+## When to use the R workflow instead
+
+QIIME 2 PERMANOVA can't do the following. The R script can:
+
+- **Non-independent samples** (repeated measures, plots, patients). QIIME 2 can't restrict the shuffling to within groups; R does it with `blocks`.
+- **Depth as a term in the model** instead of rarefying.
+- **Pairwise tests within an interaction** (Scenarios 2 and 3).
