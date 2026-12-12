@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Dr.&nbsp;Sarah Christofides and Prof.&nbsp;Peter Kille">
+<meta name="dcterms.date" content="2026-12-12">
+
+<title>Statisical and Visualisation of Metabarcoding Data</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-07583968deaa63a73bf322f9c4acb1a2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: darkred;
+      }
+</style>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6.1_metabarcoding.html">Session 6. Microbial community analysis</a></li><li class="breadcrumb-item"><a href="./6.3_Post_Qiime2.html">Statisical and Visualisation of Metabarcoding Data</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./6.1_metabarcoding.html">Session 6. Microbial community analysis</a></li><li class="breadcrumb-item"><a href="./6.3_Post_Qiime2.html">Statisical and Visualisation of Metabarcoding Data</a></li></ol></nav>
+      <h1 class="title">Statisical and Visualisation of Metabarcoding Data</h1>
+            <p class="subtitle lead">Post Qiime2 Aanalysis</p>
+                      </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Dr.&nbsp;Sarah Christofides and Prof.&nbsp;Peter Kille </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">December 12, 2026</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Site">
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Welcome to Bioinformatics!</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Introduction to Big Data Biology and Bioinformatics</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Session 0. HPC and Personal Cloud</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./0.1_Personal_Cloud.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Personal Cloud</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Session 1. Linux: The basics</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1.1_Introduction_to_Linux.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Introduction to Linux</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1.2_Accessing_Creating_Files.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Accessing Data, visualisation and editing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1.3_Commandline_Tools_and_Scripting.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Commandline Tools and Scripting</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1.4_Loading_Bioinformatic_Software.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Loading Bioinformatic Software</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1.5_Extension_Gomphus_Slurm_HPC.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extension Gomphus Slurm HPC</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./1.6_Bioinformtics_CheatSheet.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bioinformtics Cheat Sheet</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Session 2. NGS data</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2.1_NGS_Quality_Control.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">NGS Quality Control</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2.2_genome_assembly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Genome Assembly</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./2.3_hybrid_assemblies.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extension: Hybrid Assemblies</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Session 3. Genomics</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3.1_Genome_Visualisation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Genome Visualisation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3.2_Genome_Annotation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Genome Annotation</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./3.3_Annotating_mitochondria.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extension: Annotating Mitochondrial Genomes</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Session 4. Building phylogenies</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4.1_phylogentics_phylogenomics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Phylogenetics and Phylogeneomics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./4.2_phylogentics_phylogenomics_extension.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Extension: Phylogenetics and Phylogeneomics</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">Session 5. Transcriptomics</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5.0_Transcriptomics_Introduction.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Transcriptomics: An Introduction</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5.1_RNAseq_processing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">RNAseq Processing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5.2_GEO_Open_Data_Archive.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Gene Expression Omnibus (GEO)</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5.3_DEG_Generation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Data Processing : Generation of DEG Lists</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5.4_DEG_Functional_Interpretation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Functional Interpretation of DEG Lists</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./5.5_Refined_Data_Representations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Refined Data Representation</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-8-label">Session 6. Microbial community analysis</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6.1_metabarcoding.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Metabarcoding</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6.2_Stats_in_Qiime2.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">performing PERMANOVA in Qiime2</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./6.3_Post_Qiime2.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Statisical and Visualisation of Metabarcoding Data</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#read-this-first-how-to-adapt-this-script-to-your-own-data" id="toc-read-this-first-how-to-adapt-this-script-to-your-own-data" class="nav-link active" data-scroll-target="#read-this-first-how-to-adapt-this-script-to-your-own-data">READ THIS FIRST: how to adapt this script to your own data</a>
+  <ul class="collapse">
+  <li><a href="#conventions-used-in-this-annotated-version" id="toc-conventions-used-in-this-annotated-version" class="nav-link" data-scroll-target="#conventions-used-in-this-annotated-version">Conventions used in this annotated version</a></li>
+  <li><a href="#the-example-dataset" id="toc-the-example-dataset" class="nav-link" data-scroll-target="#the-example-dataset">The example dataset</a></li>
+  <li><a href="#step-1-map-your-metadata-onto-the-roles-in-this-script" id="toc-step-1-map-your-metadata-onto-the-roles-in-this-script" class="nav-link" data-scroll-target="#step-1-map-your-metadata-onto-the-roles-in-this-script">Step 1: map YOUR metadata onto the roles in this script</a></li>
+  <li><a href="#step-2-answer-these-questions-about-your-experimental-design" id="toc-step-2-answer-these-questions-about-your-experimental-design" class="nav-link" data-scroll-target="#step-2-answer-these-questions-about-your-experimental-design">Step 2: answer these questions about your experimental design</a></li>
+  <li><a href="#set-up-the-session" id="toc-set-up-the-session" class="nav-link" data-scroll-target="#set-up-the-session">Set up the session</a>
+  <ul class="collapse">
+  <li><a href="#set-the-working-directory" id="toc-set-the-working-directory" class="nav-link" data-scroll-target="#set-the-working-directory">Set the working directory</a></li>
+  <li><a href="#install-packages" id="toc-install-packages" class="nav-link" data-scroll-target="#install-packages">Install packages</a></li>
+  <li><a href="#load-packages-you-need-to-do-this-every-time-you-open-r-and-want-to-use-them" id="toc-load-packages-you-need-to-do-this-every-time-you-open-r-and-want-to-use-them" class="nav-link" data-scroll-target="#load-packages-you-need-to-do-this-every-time-you-open-r-and-want-to-use-them">Load packages (you need to do this every time you open R and want to use them)</a></li>
+  <li><a href="#set-up-the-colours-youre-going-to-use---run-this-once-without-changing-anything" id="toc-set-up-the-colours-youre-going-to-use---run-this-once-without-changing-anything" class="nav-link" data-scroll-target="#set-up-the-colours-youre-going-to-use---run-this-once-without-changing-anything">Set up the colours you’re going to use - run this once without changing anything</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#prepare-the-data-for-analysis" id="toc-prepare-the-data-for-analysis" class="nav-link" data-scroll-target="#prepare-the-data-for-analysis">Prepare the data for analysis</a>
+  <ul class="collapse">
+  <li><a href="#bacterial-data-preparation" id="toc-bacterial-data-preparation" class="nav-link" data-scroll-target="#bacterial-data-preparation">Bacterial data preparation</a>
+  <ul class="collapse">
+  <li><a href="#match-the-samples-in-the-asv-table-and-the-metadata" id="toc-match-the-samples-in-the-asv-table-and-the-metadata" class="nav-link" data-scroll-target="#match-the-samples-in-the-asv-table-and-the-metadata">Match the samples in the ASV table and the metadata</a></li>
+  <li><a href="#check-and-clean-your-metadata" id="toc-check-and-clean-your-metadata" class="nav-link" data-scroll-target="#check-and-clean-your-metadata">Check and clean your metadata</a></li>
+  <li><a href="#calculate-the-sequencing-depth-for-bacterial-samples" id="toc-calculate-the-sequencing-depth-for-bacterial-samples" class="nav-link" data-scroll-target="#calculate-the-sequencing-depth-for-bacterial-samples">Calculate the sequencing depth for bacterial samples</a></li>
+  </ul></li>
+  <li><a href="#explore-the-bacterial-data" id="toc-explore-the-bacterial-data" class="nav-link" data-scroll-target="#explore-the-bacterial-data">Explore the bacterial data</a>
+  <ul class="collapse">
+  <li><a href="#plot-a-rarefaction-curve" id="toc-plot-a-rarefaction-curve" class="nav-link" data-scroll-target="#plot-a-rarefaction-curve">Plot a rarefaction curve</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#bray-curtis-nmds" id="toc-bray-curtis-nmds" class="nav-link" data-scroll-target="#bray-curtis-nmds">Bray-Curtis NMDS</a>
+  <ul class="collapse">
+  <li><a href="#plot-by-each-of-the-predictors" id="toc-plot-by-each-of-the-predictors" class="nav-link" data-scroll-target="#plot-by-each-of-the-predictors">Plot by each of the predictors</a></li>
+  </ul></li>
+  <li><a href="#permanova" id="toc-permanova" class="nav-link" data-scroll-target="#permanova">PERMANOVA</a>
+  <ul class="collapse">
+  <li><a href="#check-dispersion-is-equal-between-groups" id="toc-check-dispersion-is-equal-between-groups" class="nav-link" data-scroll-target="#check-dispersion-is-equal-between-groups">Check dispersion is equal between groups</a></li>
+  <li><a href="#do-the-permanova" id="toc-do-the-permanova" class="nav-link" data-scroll-target="#do-the-permanova">Do the PERMANOVA</a></li>
+  <li><a href="#pairwise-tests-for-permanova" id="toc-pairwise-tests-for-permanova" class="nav-link" data-scroll-target="#pairwise-tests-for-permanova">Pairwise tests for PERMANOVA</a></li>
+  </ul></li>
+  <li><a href="#metacoder-plots-for-16s-rrna-gene-data" id="toc-metacoder-plots-for-16s-rrna-gene-data" class="nav-link" data-scroll-target="#metacoder-plots-for-16s-rrna-gene-data">Metacoder plots for 16S rRNA gene data</a>
+  <ul class="collapse">
+  <li><a href="#prepare-the-data-for-metacoder" id="toc-prepare-the-data-for-metacoder" class="nav-link" data-scroll-target="#prepare-the-data-for-metacoder">Prepare the data for metacoder</a></li>
+  <li><a href="#read-in-the-taxonomy-information" id="toc-read-in-the-taxonomy-information" class="nav-link" data-scroll-target="#read-in-the-taxonomy-information">Read in the taxonomy information</a></li>
+  <li><a href="#create-metacoder-taxmap-object" id="toc-create-metacoder-taxmap-object" class="nav-link" data-scroll-target="#create-metacoder-taxmap-object">Create metacoder (taxmap) object</a></li>
+  <li><a href="#plot-a-first-attempt-heat-tree" id="toc-plot-a-first-attempt-heat-tree" class="nav-link" data-scroll-target="#plot-a-first-attempt-heat-tree">Plot a ‘first attempt’ heat tree</a></li>
+  <li><a href="#plot-heat-trees-for-specific-sample-groups" id="toc-plot-heat-trees-for-specific-sample-groups" class="nav-link" data-scroll-target="#plot-heat-trees-for-specific-sample-groups">Plot heat trees for specific sample groups</a></li>
+  <li><a href="#differential-heat-trees-for-body-site" id="toc-differential-heat-trees-for-body-site" class="nav-link" data-scroll-target="#differential-heat-trees-for-body-site">Differential heat trees for body site</a></li>
+  </ul></li>
+  <li><a href="#randomforests" id="toc-randomforests" class="nav-link" data-scroll-target="#randomforests">RandomForests</a>
+  <ul class="collapse">
+  <li><a href="#run-the-random-forest" id="toc-run-the-random-forest" class="nav-link" data-scroll-target="#run-the-random-forest">Run the random forest</a></li>
+  <li><a href="#find-which-variables-were-most-important-in-the-classification" id="toc-find-which-variables-were-most-important-in-the-classification" class="nav-link" data-scroll-target="#find-which-variables-were-most-important-in-the-classification">Find which variables were most important in the classification</a>
+  <ul class="collapse">
+  <li><a href="#choose-a-subset-of-the-most-important-variables" id="toc-choose-a-subset-of-the-most-important-variables" class="nav-link" data-scroll-target="#choose-a-subset-of-the-most-important-variables">Choose a subset of the most important variables</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#record-your-software-versions" id="toc-record-your-software-versions" class="nav-link" data-scroll-target="#record-your-software-versions">Record your software versions</a></li>
+  <li><a href="#appendix-changes-made-in-the-december-2026-review" id="toc-appendix-changes-made-in-the-december-2026-review" class="nav-link" data-scroll-target="#appendix-changes-made-in-the-december-2026-review">Appendix: changes made in the December 2026 review</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<p>For a general introduction to statistics and working in R, go to http://environmentalcomputing.net/ - <strong>highly recommended</strong>! A useful (although more technical) guide to multivariate statistics in particular is found at https://sites.google.com/site/mb3gustame/ (GUSTA ME).</p>
+<p>It is recommended that you save and edit a separate copy of this script for every dataset you analyse. Always keep a ‘clean’ master copy. Don’t have just one ‘working’ copy which you alter for each subsequent dataset - create a new working copy for each new set of data. This will ensure that your past analyses remain reproducible.</p>
+<p>Some of the techniques are demonstrated for just one predictor variable. Obviously, you may wish to apply them to more than one predictor. In this case copy, paste and edit chunks of code as needed. As for the script as a whole, DON’T just overwrite bits of code/use the same object names for different things. (For example, if you wish to run a second PERMANOVA call it <em>pma2</em> or similar rather than calling both <em>pma</em>.) This is a recipe for disaster!!!</p>
+<hr>
+<section id="read-this-first-how-to-adapt-this-script-to-your-own-data" class="level1">
+<h1>READ THIS FIRST: how to adapt this script to your own data</h1>
+<section id="conventions-used-in-this-annotated-version" class="level3">
+<h3 class="anchored" data-anchor-id="conventions-used-in-this-annotated-version">Conventions used in this annotated version</h3>
+<ul>
+<li><code># &lt;-- ADAPT</code> at the end of a line means <strong>you will almost certainly need to change this line</strong> for your own dataset (a file name, a column name, a threshold, a factor level…).</li>
+<li>Boxes starting with <strong>ADAPTING:</strong> in the text explain the decisions you need to make.</li>
+</ul>
+</section>
+<section id="the-example-dataset" class="level3">
+<h3 class="anchored" data-anchor-id="the-example-dataset">The example dataset</h3>
+<p>The example code uses the QIIME 2 “Moving Pictures” tutorial data: 34 samples of human microbiome from <strong>4 body sites</strong> (gut, tongue, left palm, right palm), taken from <strong>2 subjects</strong> at <strong>up to 5 time points</strong>. The first sample from each subject/site was taken while they were taking antibiotics.</p>
+</section>
+<section id="step-1-map-your-metadata-onto-the-roles-in-this-script" class="level3">
+<h3 class="anchored" data-anchor-id="step-1-map-your-metadata-onto-the-roles-in-this-script">Step 1: map YOUR metadata onto the roles in this script</h3>
+<p>Before you change anything, fill in the right-hand column of this table (on paper, or in a comment). Every time you see the example column name in the script, you will replace it with yours.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Role in the script</th>
+<th>Column in the example</th>
+<th>Type</th>
+<th>Your column name</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sample identifier (must match the sample names in <code>table.qza</code>)</td>
+<td><code>sample.id</code></td>
+<td>ID</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Main categorical predictor (the one you are most interested in)</td>
+<td><code>body.site</code></td>
+<td>factor, 4 levels</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Second categorical predictor (for interactions)</td>
+<td><code>subject</code></td>
+<td>factor, 2 levels</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>A numeric column that should really be a category</td>
+<td><code>year</code></td>
+<td>numeric → factor</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>A two-level factor where you may want to change the reference level</td>
+<td><code>reported.antibiotic.usage</code></td>
+<td>factor (Yes/No)</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>A genuinely continuous predictor</td>
+<td><code>days.since.experiment.start</code></td>
+<td>numeric</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Confounding variable (calculated by the script)</td>
+<td><code>depth</code></td>
+<td>numeric</td>
+<td>(keep as is)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Column names change when R reads them in.</strong> R replaces hyphens, spaces and other illegal characters with dots: <code>body-site</code> becomes <code>body.site</code>, <code>reported-antibiotic-usage</code> becomes <code>reported.antibiotic.usage</code>. Always run <code>names(metadata)</code> and use the names R prints, not the names in your spreadsheet.</p>
+<p><strong>Tip:</strong> in RStudio, <em>Edit &gt; Replace and Find</em> (Ctrl+Shift+H for the whole file, Ctrl+F for the current file) lets you replace e.g.&nbsp;every <code>body.site</code> with <code>treatment</code> in one go. Check each replacement rather than clicking “All” blindly.</p>
+</section>
+<section id="step-2-answer-these-questions-about-your-experimental-design" class="level3">
+<h3 class="anchored" data-anchor-id="step-2-answer-these-questions-about-your-experimental-design">Step 2: answer these questions about your experimental design</h3>
+<ol type="1">
+<li><strong>What is the hypothesis?</strong> Which predictors are you testing, and do you expect them to interact?</li>
+<li><strong>What is one independent replicate?</strong> In the example, the same two people were sampled again and again, so samples from one subject are <em>not</em> independent. This matters for PERMANOVA (see the note on <code>blocks</code>) and for random forests. If you have repeated measures, nested sampling (e.g.&nbsp;several samples per plot) or paired samples, discuss this with your supervisor before you start.</li>
+<li><strong>How many replicates per group?</strong> Fewer than about 4 per group gives PERMANOVA and pairwise tests very little power, and the ellipses in the NMDS plots cannot be drawn with fewer than 3.</li>
+<li><strong>Is this 16S (bacteria/archaea) or ITS/18S (fungi/eukaryotes)?</strong> Some steps in the metacoder section (removing Archaea, the taxonomy format) depend on it.</li>
+</ol>
+<hr>
+</section>
+<section id="set-up-the-session" class="level2">
+<h2 class="anchored" data-anchor-id="set-up-the-session">Set up the session</h2>
+<section id="set-the-working-directory" class="level3">
+<h3 class="anchored" data-anchor-id="set-the-working-directory">Set the working directory</h3>
+<p><strong>ADAPTING:</strong> change the path to the folder that contains your <code>.qza</code> files and metadata.</p>
+<p><strong>Knitting gotcha:</strong> when you <em>knit</em> an R Markdown file, <code>setwd()</code> only lasts until the end of the chunk it is in, and knitr warns about it. Running chunks interactively works fine. If you want to knit, delete the <code>setwd()</code> line and instead keep this <code>.Rmd</code> file in the same folder as your data (knitr uses the file’s own folder as the working directory), or use the commented-out <code>opts_knit</code> line.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">setwd</span>(<span class="st">"~/mydata/Session6"</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">#knitr::opts_knit$set(root.dir = "~/mydata/Session6")   # alternative for knitting</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="install-packages" class="level3">
+<h3 class="anchored" data-anchor-id="install-packages">Install packages</h3>
+<p>I have included this for the sake of completion, but in fact all the packages you need should be pre-installed on the server. For this reason I have commented out the commands below. If you are working on your own computer you will need to run them once (remove the <code>#</code>). qiime2R is not on CRAN, so it is installed from GitHub, which needs the <code>devtools</code> package.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">#install.packages("devtools")</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#devtools::install_github("jbisanz/qiime2R")</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#install.packages("metacoder")</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">#install.packages("randomForest")</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">#install.packages("vegan")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="load-packages-you-need-to-do-this-every-time-you-open-r-and-want-to-use-them" class="level3">
+<h3 class="anchored" data-anchor-id="load-packages-you-need-to-do-this-every-time-you-open-r-and-want-to-use-them">Load packages (you need to do this every time you open R and want to use them)</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(qiime2R)      <span class="co"># reads QIIME 2 .qza artifacts straight into R</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(metacoder)    <span class="co"># heat trees of taxonomic data</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(randomForest) <span class="co"># machine-learning classification</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(vegan)        <span class="co"># community ecology: NMDS, PERMANOVA, dispersion tests (also loads 'permute')</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="set-up-the-colours-youre-going-to-use---run-this-once-without-changing-anything" class="level3">
+<h3 class="anchored" data-anchor-id="set-up-the-colours-youre-going-to-use---run-this-once-without-changing-anything">Set up the colours you’re going to use - run this once without changing anything</h3>
+<p>This is a palette of eleven colours selected for being colour-blind friendly.</p>
+<p><strong>ADAPTING:</strong> throughout the script, groups are coloured with <code>cbfcol[as.numeric(metadata$some.factor)]</code>. This turns each factor level into a number (1st level = 1, 2nd level = 2…) and picks that colour from the palette. So the colours follow the <strong>order of the factor levels</strong>, which you set in the metadata-cleaning step. If a factor has more than 11 levels, you will need a bigger palette. The “light” colours are hard to see as small points on a white background; if that is a problem, reorder the palette, e.g.&nbsp;<code>cbfcol &lt;- cbfcol[c(2,4,6,8,10,1,3,5,7,9,11)]</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>cbfcol<span class="ot">&lt;-</span><span class="fu">c</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">light.orange=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">255</span>,<span class="at">green=</span><span class="dv">191</span>,<span class="at">blue=</span><span class="dv">127</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">bright.orange=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">255</span>,<span class="at">green=</span><span class="dv">127</span>,<span class="at">blue=</span><span class="dv">0</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">light.green=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">178</span>,<span class="at">green=</span><span class="dv">255</span>,<span class="at">blue=</span><span class="dv">140</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">bright.green=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">50</span>,<span class="at">green=</span><span class="dv">255</span>,<span class="at">blue=</span><span class="dv">0</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">light.blue=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">165</span>,<span class="at">green=</span><span class="dv">237</span>,<span class="at">blue=</span><span class="dv">255</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">bright.blue=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">25</span>,<span class="at">green=</span><span class="dv">178</span>,<span class="at">blue=</span><span class="dv">255</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">lilac=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">204</span>,<span class="at">green=</span><span class="dv">191</span>,<span class="at">blue=</span><span class="dv">255</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">purple=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">101</span>,<span class="at">green=</span><span class="dv">76</span>,<span class="at">blue=</span><span class="dv">255</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">pink=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">255</span>,<span class="at">green=</span><span class="dv">153</span>,<span class="at">blue=</span><span class="dv">191</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">red=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">229</span>,<span class="at">green=</span><span class="dv">25</span>,<span class="at">blue=</span><span class="dv">50</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>),</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">black=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">0</span>,<span class="at">green=</span><span class="dv">0</span>,<span class="at">blue=</span><span class="dv">0</span>,<span class="at">maxColorValue=</span><span class="dv">255</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="fu">palette</span>(cbfcol)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+</section>
+<section id="prepare-the-data-for-analysis" class="level1">
+<h1>Prepare the data for analysis</h1>
+<section id="bacterial-data-preparation" class="level2">
+<h2 class="anchored" data-anchor-id="bacterial-data-preparation">Bacterial data preparation</h2>
+<p>We will use a very useful package called qiime2R to read the ASVs in directly from the qza. We will also need a table of metadata.</p>
+<p><strong>ADAPTING:</strong></p>
+<ul>
+<li>Use the <strong>feature table</strong> produced by DADA2/Deblur (after any filtering you did in QIIME 2), usually called <code>table.qza</code>. Do <strong>not</strong> use a rarefied table from <code>core-metrics-phylogenetic</code>; this script deals with sequencing depth itself.</li>
+<li>Use the <strong>same metadata file</strong> you used in QIIME 2. QIIME 2 metadata files often have a second line starting <code>#q2:types</code>. That line is not data. The argument <code>comment.char = "#"</code> tells R to ignore any line starting with <code>#</code>, so the file works with or without it.</li>
+<li>If your metadata’s first column header itself starts with <code>#</code> (e.g.&nbsp;<code>#SampleID</code>, an older QIIME style), <code>comment.char = "#"</code> would delete the header. In that case, remove the <code>#</code> from the header in a text editor first.</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>wholedata<span class="ot">&lt;-</span><span class="fu">read_qza</span>(<span class="st">"table.qza"</span>)   <span class="co"># &lt;-- ADAPT (file name of your feature table)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Separate just the bacteria (ASV) table from the other information in the artifact</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>bact<span class="ot">&lt;-</span>wholedata<span class="sc">$</span>data</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">#In the .qza, ASVs are rows and samples are columns.</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#t() flips it so that SAMPLES ARE ROWS and ASVs ARE COLUMNS, which is the layout vegan expects.</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>bact<span class="ot">&lt;-</span><span class="fu">as.data.frame</span>(<span class="fu">t</span>(bact))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Remove the wholedata object to free up memory space</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">rm</span>(wholedata)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">#Read in the metadata</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co">#comment.char = "#" skips the "#q2:types" line. Without it that line is read as a</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co">#sample, and every numeric column (year, month...) is turned into a factor.</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>metadata<span class="ot">&lt;-</span><span class="fu">read.delim</span>(<span class="st">"sample-metadata.tsv"</span>, <span class="at">stringsAsFactors =</span> T, <span class="at">comment.char =</span> <span class="st">"#"</span>)   <span class="co"># &lt;-- ADAPT (file name)</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co"># The sample ID column can be called sample-id, sampleid, id, SampleID... in different files.</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Renaming the FIRST column to "sample.id" means the rest of the script works whatever it was called.</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(metadata)[<span class="dv">1</span>]<span class="ot">&lt;-</span><span class="st">"sample.id"</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Look at the column names R has created - these are the names you must use in the rest of the script</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(metadata)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="match-the-samples-in-the-asv-table-and-the-metadata" class="level3">
+<h3 class="anchored" data-anchor-id="match-the-samples-in-the-asv-table-and-the-metadata">Match the samples in the ASV table and the metadata</h3>
+<p>The rows of <code>bact</code> and the rows of <code>metadata</code> <strong>must describe the same samples in the same order</strong>. R will not warn you if they don’t: it will silently analyse the wrong labels. Samples can also be missing from one or the other (e.g.&nbsp;samples that failed sequencing, or that you filtered out in QIIME 2), so the code below keeps only samples present in both.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Which samples are in the ASV table but not the metadata, and vice versa? Ideally both are empty: character(0)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">setdiff</span>(<span class="fu">rownames</span>(bact), <span class="fu">as.character</span>(metadata<span class="sc">$</span>sample.id))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">setdiff</span>(<span class="fu">as.character</span>(metadata<span class="sc">$</span>sample.id), <span class="fu">rownames</span>(bact))</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Keep only the samples present in both, then put the ASV table in metadata order.</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co">#(Using match() alone would create rows of NA if a metadata sample is missing from the ASV table.)</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>metadata<span class="ot">&lt;-</span><span class="fu">droplevels</span>(metadata[metadata<span class="sc">$</span>sample.id <span class="sc">%in%</span> <span class="fu">rownames</span>(bact),])</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>bact<span class="ot">&lt;-</span>bact[<span class="fu">match</span>(metadata<span class="sc">$</span>sample.id, <span class="fu">rownames</span>(bact)),]</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co">#VERY IMPORTANT!! Check they are now identical. stopifnot() stops with an error if they are not.</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(<span class="fu">rownames</span>(bact), <span class="fu">as.character</span>(metadata<span class="sc">$</span>sample.id)))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="co">#Remove ASVs that now have zero reads in every remaining sample</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>bact<span class="ot">&lt;-</span>bact[, <span class="fu">colSums</span>(bact) <span class="sc">&gt;</span> <span class="dv">0</span>]</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(bact)   <span class="co"># number of samples, number of ASVs</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="check-and-clean-your-metadata" class="level3">
+<h3 class="anchored" data-anchor-id="check-and-clean-your-metadata">Check and clean your metadata</h3>
+<p>It is important to check that your metadata file is in good shape.</p>
+<p><strong>ADAPTING:</strong> every line below this sentence is an <strong>example</strong> for the Moving Pictures data. Run <code>summary(metadata)</code> and <code>str(metadata)</code> first, then edit, delete or copy the example lines to fix the problems you actually find in <em>your</em> metadata. Running these lines unchanged on a dataset that has no <code>year</code> or <code>body.site</code> column will give an error (or silently create an empty column).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(metadata)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">str</span>(metadata)   <span class="co"># 'Factor' = categorical, 'int'/'num' = numeric</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co">#CHECK: are there any factors which have been read in as numeric? (This will show up in the summary by having min/mean/max rather than the number of observations for each factor level). Example:</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Year is stored as a number, but we want to compare years as groups, not fit a straight line through them.</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Typical candidates: year, block, plot number, site number. Leave genuinely continuous</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co"># variables (e.g. days.since.experiment.start, pH, temperature) as numbers.</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>year<span class="ot">&lt;-</span><span class="fu">as.factor</span>(metadata<span class="sc">$</span>year)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co">#CHECK: are there any misspellings/ inconsistent capital letters in the factors? Example:</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co"># (In the example data this line changes nothing, as all values are already lower case.)</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>body.site[metadata<span class="sc">$</span>body.site<span class="sc">==</span><span class="st">"Gut"</span>]<span class="ot">&lt;-</span><span class="st">"gut"</span>   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>body.site<span class="ot">&lt;-</span><span class="fu">droplevels</span>(<span class="fu">as.factor</span>(metadata<span class="sc">$</span>body.site))   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="co">#CHECK: are the factors in the order you would like them to be? Example: in a yes/no factor 'no' would by default be the reference level, as it comes first alphabetically. To make 'yes' the reference level:</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="co"># (relevel() only works on factors. The level name must be spelled exactly as in the data.)</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>reported.antibiotic.usage<span class="ot">&lt;-</span><span class="fu">relevel</span>(metadata<span class="sc">$</span>reported.antibiotic.usage, <span class="at">ref =</span> <span class="st">"Yes"</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co">#Change the order of the levels in body site. This order controls colours, legends and the order of</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">#pairwise comparisons. Every existing level must be listed exactly: a misspelt level becomes NA!</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>body.site<span class="ot">&lt;-</span><span class="fu">factor</span>(metadata<span class="sc">$</span>body.site, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"left palm"</span>, <span class="st">"right palm"</span>, <span class="st">"gut"</span>, <span class="st">"tongue"</span>))   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="co">#Check no NAs were created</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(metadata<span class="sc">$</span>body.site)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="calculate-the-sequencing-depth-for-bacterial-samples" class="level3">
+<h3 class="anchored" data-anchor-id="calculate-the-sequencing-depth-for-bacterial-samples">Calculate the sequencing depth for bacterial samples</h3>
+<p>NGS sequencing produces uneven numbers of reads for each sample. We are going to explore how many reads each sample has.</p>
+<p><strong>ADAPTING:</strong> 2000 reads is an example threshold. Choose yours by looking at the sorted depths and the rarefaction curve below: you want to drop clear outliers with very few reads without losing whole treatment groups. If you remove samples, do it <strong>here</strong>, before any analysis, so that every later step uses the same samples. The commented-out code below does this.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>depth<span class="ot">&lt;-</span><span class="fu">rowSums</span>(bact)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Look at the range of sequence depth</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>depth[<span class="fu">order</span>(metadata<span class="sc">$</span>depth)]</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co">#See which (if any) samples have less than 2000 reads</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>metadata[metadata<span class="sc">$</span>depth <span class="sc">&lt;</span> <span class="dv">2000</span>,]   <span class="co"># &lt;-- ADAPT threshold</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Remove samples below threshold of 2000 reads</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="co">#keep&lt;-metadata$depth &gt;= 2000                    # &lt;-- ADAPT threshold</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co">#bact&lt;-bact[keep,]</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co">#metadata&lt;-droplevels(metadata[keep,])</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="co">#bact&lt;-bact[, colSums(bact) &gt; 0]                 # drop ASVs that are now empty</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="co">#table(metadata$body.site)                       # check you still have enough samples per group</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="co">#Convert depth to a proportion of the maximum for later use in plotting</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>metadata<span class="sc">$</span>grad<span class="ot">&lt;-</span>metadata<span class="sc">$</span>depth<span class="sc">/</span><span class="fu">max</span>(metadata<span class="sc">$</span>depth)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="explore-the-bacterial-data" class="level2">
+<h2 class="anchored" data-anchor-id="explore-the-bacterial-data">Explore the bacterial data</h2>
+<section id="plot-a-rarefaction-curve" class="level3">
+<h3 class="anchored" data-anchor-id="plot-a-rarefaction-curve">Plot a rarefaction curve</h3>
+<p>A rarefaction curve shows how many ASVs are found as more reads are sampled from each sample. If the curves level off, sequencing was deep enough to find most of the ASVs present.</p>
+<p>Low step number = detailed but slow, high step number = coarse but fast.</p>
+<p><strong>ADAPTING:</strong> change <code>body.site</code> (two places) to the factor you want to colour by. If your samples have a lot of reads (&gt;100 000), increase <code>step</code> to keep it fast.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">rarecurve</span>(bact, <span class="at">step=</span><span class="dv">250</span>, <span class="at">col=</span>cbfcol[<span class="fu">as.numeric</span>(metadata<span class="sc">$</span>body.site)], <span class="at">lwd=</span><span class="dv">2</span>, <span class="at">ylab=</span><span class="st">"ASVs"</span>, <span class="at">label=</span><span class="cn">FALSE</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topright"</span>, <span class="at">inset=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="fl">0.05</span>),  <span class="fu">levels</span>(metadata<span class="sc">$</span>body.site), <span class="at">lwd=</span><span class="dv">3</span>, <span class="at">bty=</span><span class="st">"n"</span>, <span class="at">cex=</span><span class="fl">0.8</span>, <span class="at">col=</span>cbfcol)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co">#dev.print(pdf, "rarefaction_curve.pdf", height=6,width=9)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+</section>
+<section id="bray-curtis-nmds" class="level1">
+<h1>Bray-Curtis NMDS</h1>
+<p>NMDS is an ordination technique - a way to visualise highly-dimensional data in a lower-dimensional way. NMDS requires use of a distance metric, and Bray-Curtis is commonly used for community data. Points close together on the plot have similar communities.</p>
+<p>The quality of the fit is assessed by the stress: &lt;0.05 is excellent, 0.05-0.1 is very good, 0.1-0.2 is adequate, 0.2 - 0.3 can cause problems, &gt; 0.3 you need to increase the number of dimensions (via ‘k=’) that you allow the ordination to be carried out in.</p>
+<p>NMDS starts from random positions, so results differ slightly every run. <code>set.seed()</code> makes it repeatable. Check the output says “Best solution repeated” at least once; if not, increase <code>trymax</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>BCnmds<span class="ot">&lt;-</span> <span class="fu">metaMDS</span>(bact, <span class="at">trymax =</span> <span class="dv">500</span>, <span class="at">k=</span><span class="dv">2</span>, <span class="at">pc=</span><span class="cn">TRUE</span>,</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>                   <span class="at">distance =</span> <span class="st">"bray"</span>, <span class="at">autotransform =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>BCnmds</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Shepard diagram: how well the distances on the plot match the real Bray-Curtis distances</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">stressplot</span>(BCnmds)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Plot coloured by sequencing depth (darker red = more reads).</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#If you see a gradient of colour across the plot, depth is affecting community composition.</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#That is why depth is included as a term in the PERMANOVA below.</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(BCnmds<span class="sc">$</span>points[,<span class="dv">2</span>]<span class="sc">~</span>BCnmds<span class="sc">$</span>points[,<span class="dv">1</span>], <span class="at">pch=</span><span class="dv">20</span>, <span class="at">col=</span><span class="fu">rgb</span>(<span class="at">red=</span><span class="dv">1</span>,<span class="at">blue=</span><span class="dv">0</span>,<span class="at">green=</span><span class="dv">0</span>,<span class="at">alpha=</span>metadata<span class="sc">$</span>grad), <span class="at">xlab=</span><span class="st">"NMDS1"</span>, <span class="at">ylab=</span><span class="st">"NMDS2"</span>)</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co">#dev.print(pdf, "NMDS_depth.pdf")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="plot-by-each-of-the-predictors" class="level2">
+<h2 class="anchored" data-anchor-id="plot-by-each-of-the-predictors">Plot by each of the predictors</h2>
+<p><strong>ADAPTING:</strong> replace <code>body.site</code> with your predictor (it appears 4 times in each plot). If you used <code>k=3</code>, you can plot axes 1 and 3 by changing <code>points[,2]</code> to <code>points[,3]</code> and <code>choices=c(1,3)</code> (and fix the axis label). <code>ordiellipse()</code> draws 95% confidence ellipses around group centroids and needs at least 3 samples per group.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Colour by body site</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(BCnmds<span class="sc">$</span>points[,<span class="dv">2</span>]<span class="sc">~</span>BCnmds<span class="sc">$</span>points[,<span class="dv">1</span>], <span class="at">pch=</span><span class="dv">20</span>, <span class="at">col=</span>cbfcol[<span class="fu">as.numeric</span>(metadata<span class="sc">$</span>body.site)], <span class="at">xlab=</span><span class="st">"NMDS1"</span>, <span class="at">ylab=</span><span class="st">"NMDS2"</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"bottomleft"</span>,  <span class="fu">levels</span>(metadata<span class="sc">$</span>body.site), <span class="at">pch=</span><span class="fu">c</span>(<span class="dv">20</span>), <span class="at">bty=</span><span class="st">"n"</span>, <span class="at">cex=</span><span class="fl">0.8</span>, <span class="at">col=</span>cbfcol)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ordiellipse</span>(BCnmds<span class="sc">$</span>points, metadata<span class="sc">$</span>body.site, <span class="at">choices=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>), <span class="at">conf=</span><span class="fl">0.95</span>, <span class="at">col=</span>cbfcol)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="co">#Try expanding the axes, e.g. if the legend overlaps points.</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co">#The xlim/ylim values below suit the example data only: look at range() and choose your own.</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(BCnmds<span class="sc">$</span>points[,<span class="dv">1</span>]); <span class="fu">range</span>(BCnmds<span class="sc">$</span>points[,<span class="dv">2</span>])</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(BCnmds<span class="sc">$</span>points[,<span class="dv">2</span>]<span class="sc">~</span>BCnmds<span class="sc">$</span>points[,<span class="dv">1</span>], <span class="at">pch=</span><span class="dv">20</span>, <span class="at">col=</span>cbfcol[<span class="fu">as.numeric</span>(metadata<span class="sc">$</span>body.site)], <span class="at">xlab=</span><span class="st">"NMDS1"</span>, <span class="at">ylab=</span><span class="st">"NMDS2"</span>, <span class="at">xlim=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">6</span>, <span class="dv">4</span>), <span class="at">ylim=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">2</span>,<span class="dv">3</span>))   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"bottomleft"</span>,  <span class="fu">levels</span>(metadata<span class="sc">$</span>body.site), <span class="at">pch=</span><span class="fu">c</span>(<span class="dv">20</span>), <span class="at">bty=</span><span class="st">"n"</span>, <span class="at">cex=</span><span class="fl">0.8</span>,</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>         <span class="at">col=</span>cbfcol)</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ordiellipse</span>(BCnmds<span class="sc">$</span>points, metadata<span class="sc">$</span>body.site, <span class="at">choices=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>), <span class="at">conf=</span><span class="fl">0.95</span>, <span class="at">col=</span>cbfcol)</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="co">#Add in other predictors you wish to plot!</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="co">#Template for TWO factors at once: colour = body site, symbol shape = subject.</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="co">#pch numbers: 16 = filled circle, 17 = filled triangle, 15 = filled square, 18 = filled diamond</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(BCnmds<span class="sc">$</span>points[,<span class="dv">2</span>]<span class="sc">~</span>BCnmds<span class="sc">$</span>points[,<span class="dv">1</span>],</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>     <span class="at">col=</span>cbfcol[<span class="fu">as.numeric</span>(metadata<span class="sc">$</span>body.site)],          <span class="co"># &lt;-- ADAPT (colour factor)</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>     <span class="at">pch=</span><span class="fu">c</span>(<span class="dv">16</span>,<span class="dv">17</span>,<span class="dv">15</span>,<span class="dv">18</span>)[<span class="fu">as.numeric</span>(metadata<span class="sc">$</span>subject)],    <span class="co"># &lt;-- ADAPT (shape factor; max 4 levels here)</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab=</span><span class="st">"NMDS1"</span>, <span class="at">ylab=</span><span class="st">"NMDS2"</span>)</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"bottomleft"</span>, <span class="fu">levels</span>(metadata<span class="sc">$</span>body.site), <span class="at">pch=</span><span class="dv">16</span>, <span class="at">bty=</span><span class="st">"n"</span>, <span class="at">cex=</span><span class="fl">0.8</span>, <span class="at">col=</span>cbfcol)</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topleft"</span>, <span class="fu">levels</span>(metadata<span class="sc">$</span>subject), <span class="at">pch=</span><span class="fu">c</span>(<span class="dv">16</span>,<span class="dv">17</span>,<span class="dv">15</span>,<span class="dv">18</span>), <span class="at">bty=</span><span class="st">"n"</span>, <span class="at">cex=</span><span class="fl">0.8</span>)</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="co">#For a CONTINUOUS predictor (e.g. time, pH), colour can't be done this way. Instead, fit it onto the</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a><span class="co">#ordination as an arrow with envfit() (shows the direction in which the variable increases):</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a><span class="co">#fit&lt;-envfit(BCnmds, metadata[, "days.since.experiment.start", drop=FALSE], permutations=999)   # &lt;-- ADAPT</span></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a><span class="co">#fit</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a><span class="co">#plot(fit)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="permanova" class="level1">
+<h1>PERMANOVA</h1>
+<p>PERMANOVA is the technique you’ll use to do formal hypothesis testing on your multivariate dataset, as you would use ANOVA or linear regression on univariate data. The inner workings are different, but the way you specify the input and interpret the output is essentially the same. Like a GLM, PERMANOVA can handle a mix of categorical and continuous predictor (independent/ x) variables. If you aren’t sure what those terms mean, now is the time to look them up!</p>
+<p>In this example code I use two categorical predictors from the example data, <strong>body site</strong> and <strong>subject</strong>, and test for an effect of each one and their interaction. Obviously for your own data you will need to decide what hypotheses <em>you</em> want to test. This example uses <em>method=“bray”</em> which is suitable for community data.</p>
+<section id="check-dispersion-is-equal-between-groups" class="level3">
+<h3 class="anchored" data-anchor-id="check-dispersion-is-equal-between-groups">Check dispersion is equal between groups</h3>
+<p>Whereas for an ordinary ANOVA you would check for normality and homoscedasticity, PERMANOVA has only one formal assumption: that the dispersions (spread of points) within treatment groups are not significantly different. If they are different, a significant PERMANOVA result could be caused by a difference in spread rather than a difference in average community composition.</p>
+<p><code>betadisper()</code> measures each sample’s distance from its group centroid. <code>anova()</code> gives one overall test; <code>TukeyHSD()</code> compares every pair of groups. <strong>Here you WANT non-significant results (P &gt; 0.05).</strong></p>
+<p><strong>ADAPTING:</strong> make one block of lines for every categorical predictor you will put in the PERMANOVA. (Dispersion tests only make sense for categorical predictors, not continuous ones like depth.)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>datdist<span class="ot">&lt;-</span><span class="fu">vegdist</span>((bact), <span class="at">method=</span><span class="st">"bray"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co">#Check that the site groups AREN'T significantly different to each other</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="fu">betadisper</span>(datdist,metadata<span class="sc">$</span>body.site))            <span class="co"># &lt;-- ADAPT  overall test</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="fu">TukeyHSD</span>(<span class="fu">betadisper</span> (datdist,metadata<span class="sc">$</span>body.site))        <span class="co"># &lt;-- ADAPT  pairwise</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Check that the time groups AREN'T significantly different to each other</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="fu">betadisper</span>(datdist,metadata<span class="sc">$</span>year))                 <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="fu">TukeyHSD</span>(<span class="fu">betadisper</span> (datdist,metadata<span class="sc">$</span>year))             <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Check that the subject groups AREN'T significantly different to each other</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="fu">betadisper</span>(datdist,metadata<span class="sc">$</span>subject))              <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="fu">TukeyHSD</span>(<span class="fu">betadisper</span> (datdist,metadata<span class="sc">$</span>subject))          <span class="co"># &lt;-- ADAPT</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>If the dispersions are not equal between groups, try using a fourth root transformation to squash abundance differences. (This reduces the influence of a few extremely abundant ASVs. Other common choices are converting to relative abundance with <code>decostand(bact, "total")</code> or a Hellinger transformation with <code>decostand(bact, "hellinger")</code>. Whatever you choose, <strong>use the same transformed data for the PERMANOVA and for the pairwise tests</strong>, and report it in your methods.)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>froot<span class="ot">&lt;-</span>(bact)<span class="sc">^</span>(<span class="dv">1</span><span class="sc">/</span><span class="dv">4</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Test for equal dispersion on fourth root transformed data</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>frdist<span class="ot">&lt;-</span><span class="fu">vegdist</span>((froot), <span class="at">method=</span><span class="st">"bray"</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Check that the treatment groups AREN'T significantly different to each other</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="fu">betadisper</span>(frdist,metadata<span class="sc">$</span>body.site))             <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="fu">TukeyHSD</span>(<span class="fu">betadisper</span> (frdist,metadata<span class="sc">$</span>body.site))         <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Check that the time groups AREN'T significantly different to each other</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="fu">betadisper</span>(frdist,metadata<span class="sc">$</span>year))                  <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="fu">TukeyHSD</span>(<span class="fu">betadisper</span> (frdist,metadata<span class="sc">$</span>year))              <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="co">#Check that the subject groups AREN'T significantly different to each other</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(<span class="fu">betadisper</span>(frdist,metadata<span class="sc">$</span>subject))               <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="fu">TukeyHSD</span>(<span class="fu">betadisper</span> (frdist,metadata<span class="sc">$</span>subject))           <span class="co"># &lt;-- ADAPT</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="do-the-permanova" class="level3">
+<h3 class="anchored" data-anchor-id="do-the-permanova">Do the PERMANOVA</h3>
+<p>We will run PERMANOVA on the transformed data, as it improved the dispersions. The formula contains a very important extra term: depth. This is a confounding variable that needs to be taken into account.</p>
+<p>We are using the updated function <em>adonis2</em>, with the argument <em>by = “margin”</em>. What this means is that the order of terms doesn’t affect the <em>P</em> value shown for each one: each term is tested after accounting for all the others. This was not the case for the older function <em>adonis</em>. For more information on the topic, I recommend https://environmentalcomputing.net/statistics/linear-models/linear-regression/interpret-lm-coeffs/ and https://stats.stackexchange.com/questions/20452/how-to-interpret-type-i-type-ii-and-type-iii-anova-and-manova.</p>
+<p>With <em>by = “margin”</em>, if the model contains an interaction, <em>adonis2</em> does <strong>not</strong> show results for the main effects involved in that interaction, <strong>whether or not the interaction is significant</strong>.</p>
+<p>One last note: every time you run PERMANOVA, expect to get slightly different <em>P</em> values. This is because there is a random element in how they are estimated. <code>set.seed()</code> makes the result repeatable.</p>
+<p><strong>ADAPTING:</strong></p>
+<ul>
+<li>The formula is <code>response ~ predictors</code>. The response is your (transformed) ASV table; the predictors are column names in <code>metadata</code>, written exactly as <code>names(metadata)</code> shows them.</li>
+<li><code>A + B</code> tests A and B separately; <code>A + B + A:B</code> also tests whether the effect of A depends on B (the interaction). <code>A*B</code> is shorthand for <code>A + B + A:B</code>.</li>
+<li>Keep <code>depth</code> in every model.</li>
+<li>Only include an interaction if you have replicates in every combination of the two factors: check with <code>table(metadata$body.site, metadata$subject)</code>.</li>
+</ul>
+<p><strong>How to read the output:</strong> each row is a term. <code>R2</code> is the proportion of the total variation in community composition explained by that term (e.g.&nbsp;0.25 = 25%). <code>F</code> is the test statistic, <code>Pr(&gt;F)</code> the <em>P</em> value. Report all of these, e.g.&nbsp;“Body site explained 25% of the variation (PERMANOVA, F = 8.1, R² = 0.25, P = 0.001)”.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(metadata<span class="sc">$</span>body.site, metadata<span class="sc">$</span>subject)   <span class="co"># &lt;-- ADAPT check every combination has replicates</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>pma<span class="ot">&lt;-</span><span class="fu">adonis2</span>(froot <span class="sc">~</span> depth <span class="sc">+</span> body.site <span class="sc">+</span> subject <span class="sc">+</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>            body.site<span class="sc">:</span>subject,                                        <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>            <span class="at">method=</span><span class="st">"bray"</span>, <span class="at">data=</span>metadata, <span class="at">by=</span><span class="st">"margin"</span>, <span class="at">permutations=</span><span class="dv">999</span>)</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="co">#Look at results</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>pma</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>If you <strong>don’t</strong> have a significant interaction, remove it and run the model again to get the <em>P</em> values for the main effects. (There is no need to change the order of the terms: with <em>by = “margin”</em>, order doesn’t matter.)</p>
+<p>If you <strong>do</strong> have a significant interaction, there is no point in interpreting the main effects separately: go to the pairwise tests for interactions (Scenarios 2 and 3).</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>pma2<span class="ot">&lt;-</span><span class="fu">adonis2</span>(froot <span class="sc">~</span> depth <span class="sc">+</span> body.site <span class="sc">+</span> subject,                    <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">method=</span><span class="st">"bray"</span>, <span class="at">data=</span>metadata, <span class="at">by=</span><span class="st">"margin"</span>, <span class="at">permutations=</span><span class="dv">999</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>pma2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><strong>Advanced: non-independent samples (repeated measures, blocks, paired samples).</strong> By default PERMANOVA shuffles samples freely, which assumes every sample is independent. If samples are grouped (here: repeated samples from the same person; elsewhere: several samples per field plot, tank or patient), you can restrict the shuffling to within those groups with <code>blocks</code>. A variable used as a block can’t also be tested as a predictor. Ask your supervisor whether this applies to your design.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co">#perm&lt;-how(nperm = 999, blocks = metadata$subject)                   # &lt;-- ADAPT block variable</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="co">#set.seed(123)</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="co">#pma.blocked&lt;-adonis2(froot ~ depth + body.site, method="bray", data=metadata,</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="co">#                     by="margin", permutations=perm)</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="co">#pma.blocked</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="pairwise-tests-for-permanova" class="level3">
+<h3 class="anchored" data-anchor-id="pairwise-tests-for-permanova">Pairwise tests for PERMANOVA</h3>
+<p>Often you want to know not just whether a particular factor is significant, but where the differences occur. For an ordinary ANOVA you would use something like a Tukey’s post-hoc test, but for PERMANOVA we will have to code it manually. <strong>DON’T PANIC!</strong> The following code will walk you through the process with minimal pain.</p>
+<p>Each pairwise function: (1) takes the samples from two groups, (2) runs a PERMANOVA on just those two groups, (3) checks dispersion for that pair (and prints a warning if it is unequal), and (4) adjusts all the <em>P</em> values for multiple testing. <strong>Use the <code>P.adjusted</code> column for your conclusions, not <code>Pr(&gt;F)</code>.</strong></p>
+<p><strong>Small groups have limited power.</strong> With 4 samples in each of two groups, there are only 35 distinct ways to split them, so the smallest possible P value is about 0.03 <em>before</em> adjustment. With many comparisons, nothing may remain significant after adjustment. This is a limitation of the design, not an error in the code.</p>
+<section id="scenario-1-comparing-the-levels-of-a-main-effect." class="level4">
+<h4 class="anchored" data-anchor-id="scenario-1-comparing-the-levels-of-a-main-effect.">Scenario 1: comparing the levels of a main effect.</h4>
+<p>The simplest type of pairwise comparison is comparing the levels of a main effect (a term not involved in an interaction). For example, you may want to know if treatment A differs from treatment B, and whether treatment B differs from treatment C.</p>
+<p>Start by running the next section <strong>without changing anything</strong> to create the function we will use.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>main.effect.pairwise<span class="ot">&lt;-</span><span class="cf">function</span>(data, metadata, pair.var, <span class="at">other.terms=</span><span class="cn">NULL</span>, <span class="at">dist.method=</span><span class="st">"bray"</span>, <span class="at">P.adj=</span><span class="st">"BH"</span>, ...){</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  modlist<span class="ot">&lt;-</span><span class="fu">list</span>()</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  metadata[,pair.var]<span class="ot">&lt;-</span><span class="fu">as.factor</span>(metadata[,pair.var])</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span>(i <span class="cf">in</span> <span class="fu">levels</span>(metadata[,pair.var])[<span class="sc">-</span><span class="dv">1</span>]){</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span>(k <span class="cf">in</span> <span class="fu">head</span>(<span class="fu">levels</span>(metadata[,pair.var]), <span class="sc">-</span><span class="dv">1</span>)){</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (<span class="fu">match</span>(k, <span class="fu">levels</span>(metadata[,pair.var])) <span class="sc">&lt;</span> <span class="fu">match</span>(i, <span class="fu">levels</span>(metadata[,pair.var]))){</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Create a list containing subsets of the response variables in  pairwise combinations</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    samp.pairs<span class="ot">&lt;-</span>data[metadata[,pair.var] <span class="sc">%in%</span> <span class="fu">c</span>(i,k),]</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Create a list containing subsets of the metadata</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">#(droplevels() removes the unused factor levels, which would upset betadisper)</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    met.pairs<span class="ot">&lt;-</span><span class="fu">droplevels</span>(metadata[metadata[,pair.var] <span class="sc">%in%</span> <span class="fu">c</span>(i,k),])</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Do the comparisons</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(other.terms)){</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    form<span class="ot">&lt;-</span><span class="fu">as.formula</span>(<span class="fu">paste0</span>(<span class="st">"samp.pairs ~ "</span>, pair.var, <span class="st">" + "</span>, other.terms))</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>      form<span class="ot">&lt;-</span><span class="fu">as.formula</span>(<span class="fu">paste0</span>(<span class="st">"samp.pairs ~ "</span>, pair.var))</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>    pma.mod<span class="ot">&lt;-</span><span class="fu">adonis2</span>(form, <span class="at">data=</span>met.pairs, <span class="at">method =</span> dist.method, <span class="at">by=</span><span class="st">"margin"</span>, ...)</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>    modlist[[<span class="fu">paste</span>(i,k,<span class="at">sep=</span><span class="st">"."</span>)]]<span class="ot">&lt;-</span>pma.mod</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Dispersion tests for  the pairwise combination datasets</span></span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>    disp.model<span class="ot">&lt;-</span><span class="fu">anova</span>(<span class="fu">betadisper</span>(<span class="fu">vegdist</span>(samp.pairs, <span class="at">method=</span>dist.method), met.pairs[,pair.var]))</span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>[<span class="sc">!</span><span class="fu">is.na</span>(disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>)] <span class="sc">&lt;</span> <span class="fl">0.05</span>){    <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"Warning: unequal dispersion for"</span>, i, <span class="st">"-"</span>, k, disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>[<span class="sc">!</span><span class="fu">is.na</span>(disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>)], <span class="at">sep=</span><span class="st">" "</span>))</span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a>   }</span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a> }</span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a><span class="co">#Combine the results into one table and adjust the P values for multiple testing</span></span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a>full.tab<span class="ot">&lt;-</span><span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(modlist, <span class="cf">function</span>(x) <span class="fu">as.data.frame</span>(x)[pair.var,]))</span>
+<span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(full.tab)<span class="ot">&lt;-</span><span class="fu">names</span>(modlist)</span>
+<span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a>full.tab<span class="sc">$</span>P.adjusted <span class="ot">&lt;-</span> <span class="fu">p.adjust</span>(full.tab<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>, <span class="at">method =</span> P.adj)</span>
+<span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a><span class="fu">return</span>(full.tab)</span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now you can actually run the comparisons! In this example, you’re comparing pairs of body sites. Replace these with the column names of the variables you want to compare. The default distance method is “bray”, but you can use any of the distances accepted by <em>adonis2</em>. The default method for adjusting <em>P</em> values for multiple comparisons is Benjamini-Hochberg, but you can use any method accepted by <em>p.adjust</em>. Any other arguments you wish to pass to <em>adonis2</em> (e.g.&nbsp;<code>permutations = 9999</code>) can be added to the end.</p>
+<p>If there are other terms you wish to include in the model (i.e.&nbsp;control for), you can add the argument <em>other.terms</em>. For example, if you wanted to control for the effect of temperature and genotype, you would add <em>other.terms=“Temperature + Genotype”</em>. You will usually want to include <code>depth</code>.</p>
+<p>Use the same (transformed) data as your PERMANOVA: here, <code>froot</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>mfx.pairs<span class="ot">&lt;-</span><span class="fu">main.effect.pairwise</span>(<span class="at">data=</span>froot, <span class="at">metadata=</span>metadata, <span class="at">pair.var=</span><span class="st">"body.site"</span>,   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>                                <span class="at">other.terms=</span><span class="st">"depth"</span>, <span class="at">dist.method=</span><span class="st">"bray"</span>, <span class="at">P.adj=</span><span class="st">"BH"</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>mfx.pairs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="scenario-2-an-interaction-where-you-are-only-interested-in-some-of-the-possible-comparisons." class="level4">
+<h4 class="anchored" data-anchor-id="scenario-2-an-interaction-where-you-are-only-interested-in-some-of-the-possible-comparisons.">Scenario 2: an interaction where you are only interested in some of the possible comparisons.</h4>
+<p>Sometimes you want to explore an interaction only by comparing levels of one factor within levels of an interacting factor, rather than doing all possible comparisons. For example, you may want to know if treatment A differs from treatment B at time 2, but you’re not interested in whether treatment A at time 1 differs from treatment B at time 2.</p>
+<ul>
+<li><code>pair.var</code> = the factor whose levels are compared with each other (here, body sites)</li>
+<li><code>single.var</code> = the factor within which the comparisons are made (here, each subject separately)</li>
+</ul>
+<p>Start by running the next section <strong>without changing anything</strong> to create the function we will use.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>select.interaction.pairwise<span class="ot">&lt;-</span><span class="cf">function</span>(data, metadata, pair.var, single.var, <span class="at">other.terms=</span><span class="cn">NULL</span>, <span class="at">dist.method=</span><span class="st">"bray"</span>, <span class="at">P.adj=</span><span class="st">"BH"</span>, ...){</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>  modlist<span class="ot">&lt;-</span><span class="fu">list</span>()</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>  metadata[,pair.var]<span class="ot">&lt;-</span><span class="fu">as.factor</span>(metadata[,pair.var])</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  metadata[,single.var]<span class="ot">&lt;-</span><span class="fu">as.factor</span>(metadata[,single.var])</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span>(i <span class="cf">in</span> <span class="fu">levels</span>(metadata[,pair.var])){</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span>(j <span class="cf">in</span> <span class="fu">levels</span>(metadata[,single.var])){</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span>(k <span class="cf">in</span> <span class="fu">levels</span>(metadata[,pair.var])){</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>      <span class="co">#Only compare each pair once (k comes after i in the level order)</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> (<span class="fu">match</span>(k, <span class="fu">levels</span>(metadata[,pair.var])) <span class="sc">&gt;</span> <span class="fu">match</span>(i, <span class="fu">levels</span>(metadata[,pair.var]))){</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Create a list containing subsets of the response variables in  pairwise combinations</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>    keep<span class="ot">&lt;-</span>metadata[,pair.var] <span class="sc">%in%</span> <span class="fu">c</span>(i,k) <span class="sc">&amp;</span> metadata[,single.var]<span class="sc">==</span>j</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>    samp.pairs<span class="ot">&lt;-</span>data[keep,]</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Create a list containing subsets of the metadata</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>    met.pairs<span class="ot">&lt;-</span><span class="fu">droplevels</span>(metadata[keep,])</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Skip combinations where one of the two groups has no samples at this level</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nlevels</span>(met.pairs[,pair.var]) <span class="sc">&lt;</span> <span class="dv">2</span>) {</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>      <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"Skipping"</span>, i, <span class="st">"vs"</span>, k, <span class="st">"within"</span>, j, <span class="st">": one group has no samples"</span>))</span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>      <span class="cf">next</span></span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>        <span class="fu">print</span>(<span class="fu">paste</span>(i,k, j))</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Do the comparisons</span></span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(other.terms)){</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>    form<span class="ot">&lt;-</span><span class="fu">as.formula</span>(<span class="fu">paste0</span>(<span class="st">"samp.pairs ~ "</span>, pair.var, <span class="st">" + "</span>, other.terms))</span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span></span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>      form<span class="ot">&lt;-</span><span class="fu">as.formula</span>(<span class="fu">paste0</span>(<span class="st">"samp.pairs ~ "</span>, pair.var))</span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a>    pma.mod<span class="ot">&lt;-</span><span class="fu">adonis2</span>(form, <span class="at">data=</span>met.pairs, <span class="at">method =</span> dist.method, <span class="at">by=</span><span class="st">"margin"</span>, ...)</span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a>    modlist[[<span class="fu">paste</span>(i,k,j,<span class="at">sep=</span><span class="st">"."</span>)]]<span class="ot">&lt;-</span>pma.mod</span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Dispersion tests for  the pairwise combination datasets</span></span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a>    disp.model<span class="ot">&lt;-</span><span class="fu">anova</span>(<span class="fu">betadisper</span>(<span class="fu">vegdist</span>(samp.pairs, <span class="at">method=</span>dist.method), met.pairs[,pair.var]))</span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>[<span class="sc">!</span><span class="fu">is.na</span>(disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>)] <span class="sc">&lt;</span> <span class="fl">0.05</span>){    <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"Warning: unequal dispersion for"</span>, i, <span class="st">"-"</span>, k, <span class="st">"-"</span>, j, disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>[<span class="sc">!</span><span class="fu">is.na</span>(disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>)], <span class="at">sep=</span><span class="st">" "</span>))</span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a>   }</span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a>   }</span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb19-34"><a href="#cb19-34" aria-hidden="true" tabindex="-1"></a> }</span>
+<span id="cb19-35"><a href="#cb19-35" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-36"><a href="#cb19-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-37"><a href="#cb19-37" aria-hidden="true" tabindex="-1"></a><span class="co">#Combine the results into one table and adjust the P values for multiple testing</span></span>
+<span id="cb19-38"><a href="#cb19-38" aria-hidden="true" tabindex="-1"></a>full.tab<span class="ot">&lt;-</span><span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(modlist, <span class="cf">function</span>(x) <span class="fu">as.data.frame</span>(x)[pair.var,]))</span>
+<span id="cb19-39"><a href="#cb19-39" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(full.tab)<span class="ot">&lt;-</span><span class="fu">names</span>(modlist)</span>
+<span id="cb19-40"><a href="#cb19-40" aria-hidden="true" tabindex="-1"></a>full.tab<span class="sc">$</span>P.adjusted <span class="ot">&lt;-</span> <span class="fu">p.adjust</span>(full.tab<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>, <span class="at">method =</span> P.adj)</span>
+<span id="cb19-41"><a href="#cb19-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-42"><a href="#cb19-42" aria-hidden="true" tabindex="-1"></a><span class="fu">return</span>(full.tab)</span>
+<span id="cb19-43"><a href="#cb19-43" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now you can actually run the comparisons! In this example, you’re comparing pairs of body sites within each subject. Replace these with the column names of the variables you want to compare. The default distance method is “bray”, but you can use any of the distances accepted by <em>adonis2</em>. The default method for adjusting <em>P</em> values for multiple comparisons is Benjamini-Hochberg, but you can use any method accepted by <em>p.adjust</em>. Any other arguments you wish to pass to <em>adonis2</em> can be added to the end.</p>
+<p>If there are other terms you wish to include in the model (i.e.&nbsp;control for), you can add the argument <em>other.terms</em>. For example, if you wanted to control for the effect of temperature and genotype, you would add <em>other.terms=“Temperature + Genotype”</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>select.pairs<span class="ot">&lt;-</span><span class="fu">select.interaction.pairwise</span>(<span class="at">data=</span>froot, <span class="at">metadata=</span>metadata,</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>                                          <span class="at">pair.var=</span><span class="st">"body.site"</span>, <span class="at">single.var=</span><span class="st">"subject"</span>,   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>                                          <span class="at">other.terms=</span><span class="st">"depth"</span>, <span class="at">dist.method=</span><span class="st">"bray"</span>, <span class="at">P.adj=</span><span class="st">"BH"</span>)</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>select.pairs</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="scenario-3-an-interaction-where-you-are-interested-in-all-the-possible-comparisons." class="level4">
+<h4 class="anchored" data-anchor-id="scenario-3-an-interaction-where-you-are-interested-in-all-the-possible-comparisons.">Scenario 3: an interaction where you are interested in all the possible comparisons.</h4>
+<p>This compares every combination of the two factors with every other combination (e.g.&nbsp;“gut, subject-1” vs “tongue, subject-2”). The number of tests grows quickly: with <em>g</em> combinations there are <em>g(g-1)/2</em> tests (4 sites x 2 subjects = 8 combinations = 28 tests), so the multiple-testing adjustment becomes severe. Only use this if you genuinely need all of those comparisons.</p>
+<p>Start by running the next section <strong>without changing anything</strong> to create the function we will use.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">#combn() lists every pair of combinations, so each pair is compared exactly once.</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>all.interaction.pairwise<span class="ot">&lt;-</span><span class="cf">function</span>(data, metadata, pair.var1, pair.var2, <span class="at">other.terms=</span><span class="cn">NULL</span>, <span class="at">dist.method=</span><span class="st">"bray"</span>, <span class="at">P.adj=</span><span class="st">"BH"</span>, ...){</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  modlist<span class="ot">&lt;-</span><span class="fu">list</span>()</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="co">#Make one factor that combines the two, e.g. "gut_subject-1"</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  metadata<span class="sc">$</span>interaction<span class="ot">&lt;-</span><span class="fu">interaction</span>(metadata[,pair.var1], metadata[,pair.var2], <span class="at">sep=</span><span class="st">"_"</span>, <span class="at">drop=</span><span class="cn">TRUE</span>)</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>  combos<span class="ot">&lt;-</span><span class="fu">combn</span>(<span class="fu">levels</span>(metadata<span class="sc">$</span>interaction), <span class="dv">2</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span>(n <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">ncol</span>(combos))){</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>    g1<span class="ot">&lt;-</span>combos[<span class="dv">1</span>,n]</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    g2<span class="ot">&lt;-</span>combos[<span class="dv">2</span>,n]</span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">paste</span>(g1, <span class="st">"vs"</span>, g2))</span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Create a list containing subsets of the response variables in  pairwise combinations</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>    keep<span class="ot">&lt;-</span>metadata<span class="sc">$</span>interaction <span class="sc">%in%</span> <span class="fu">c</span>(g1,g2)</span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>    samp.pairs<span class="ot">&lt;-</span>data[keep,]</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Create a list containing subsets of the metadata</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>    met.pairs<span class="ot">&lt;-</span><span class="fu">droplevels</span>(metadata[keep,])</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Do the comparisons</span></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.null</span>(other.terms)){</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>    form<span class="ot">&lt;-</span><span class="fu">as.formula</span>(<span class="fu">paste0</span>(<span class="st">"samp.pairs ~ interaction + "</span>, other.terms))</span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>      form<span class="ot">&lt;-</span><span class="fu">as.formula</span>(<span class="fu">paste0</span>(<span class="st">"samp.pairs ~ interaction"</span>))</span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>    pma.mod<span class="ot">&lt;-</span><span class="fu">adonis2</span>(form, <span class="at">data=</span>met.pairs, <span class="at">method =</span> dist.method, <span class="at">by=</span><span class="st">"margin"</span>, ...)</span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>    modlist[[<span class="fu">paste</span>(g1,g2,<span class="at">sep=</span><span class="st">" vs "</span>)]]<span class="ot">&lt;-</span>pma.mod</span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>    <span class="co">#Dispersion tests for  the pairwise combination datasets</span></span>
+<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a>    disp.model<span class="ot">&lt;-</span><span class="fu">anova</span>(<span class="fu">betadisper</span>(<span class="fu">vegdist</span>(samp.pairs, <span class="at">method=</span>dist.method), met.pairs[,<span class="st">"interaction"</span>]))</span>
+<span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>[<span class="sc">!</span><span class="fu">is.na</span>(disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>)] <span class="sc">&lt;</span> <span class="fl">0.05</span>){    <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">"Warning: unequal dispersion for"</span>, g1, <span class="st">"-"</span>, g2, disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>[<span class="sc">!</span><span class="fu">is.na</span>(disp.model<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>)], <span class="at">sep=</span><span class="st">" "</span>))</span>
+<span id="cb21-26"><a href="#cb21-26" aria-hidden="true" tabindex="-1"></a>   }</span>
+<span id="cb21-27"><a href="#cb21-27" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb21-28"><a href="#cb21-28" aria-hidden="true" tabindex="-1"></a>full.tab<span class="ot">&lt;-</span><span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(modlist, <span class="cf">function</span>(x) <span class="fu">as.data.frame</span>(x)[<span class="st">"interaction"</span>,]))</span>
+<span id="cb21-29"><a href="#cb21-29" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(full.tab)<span class="ot">&lt;-</span><span class="fu">names</span>(modlist)</span>
+<span id="cb21-30"><a href="#cb21-30" aria-hidden="true" tabindex="-1"></a>full.tab<span class="sc">$</span>P.adjusted <span class="ot">&lt;-</span> <span class="fu">p.adjust</span>(full.tab<span class="sc">$</span><span class="st">`</span><span class="at">Pr(&gt;F)</span><span class="st">`</span>, <span class="at">method =</span> P.adj)</span>
+<span id="cb21-31"><a href="#cb21-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-32"><a href="#cb21-32" aria-hidden="true" tabindex="-1"></a><span class="fu">return</span>(full.tab)</span>
+<span id="cb21-33"><a href="#cb21-33" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now you can actually run the comparisons! In this example, you’re comparing every body site/subject combination with every other. Replace these with the column names of the variables you want to compare. The default distance method is “bray”, but you can use any of the distances accepted by <em>adonis2</em>. The default method for adjusting <em>P</em> values for multiple comparisons is Benjamini-Hochberg, but you can use any method accepted by <em>p.adjust</em>. Any other arguments you wish to pass to <em>adonis2</em> can be added to the end.</p>
+<p>If there are other terms you wish to include in the model (i.e.&nbsp;control for), you can add the argument <em>other.terms</em>. For example, if you wanted to control for the effect of temperature and genotype, you would add <em>other.terms=“Temperature + Genotype”</em>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">123</span>)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>all.pairs<span class="ot">&lt;-</span><span class="fu">all.interaction.pairwise</span>(<span class="at">data=</span>froot, <span class="at">metadata=</span>metadata,</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>                                    <span class="at">pair.var1=</span><span class="st">"body.site"</span>, <span class="at">pair.var2=</span><span class="st">"subject"</span>,   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>                                    <span class="at">other.terms =</span> <span class="st">"depth"</span>, <span class="at">dist.method=</span><span class="st">"bray"</span>, <span class="at">P.adj=</span><span class="st">"BH"</span>)</span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co">#Look at the results</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>all.pairs</span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Just the significant ones (after adjustment)</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>all.pairs[all.pairs<span class="sc">$</span>P.adjusted<span class="sc">&lt;</span><span class="fl">0.05</span>,]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+</section>
+<section id="metacoder-plots-for-16s-rrna-gene-data" class="level1">
+<h1>Metacoder plots for 16S rRNA gene data</h1>
+<p>Metacoder produces beautiful plots (heat trees) of taxonomic data. Each node is a taxon; branches connect each taxon to the taxa within it (phylum → class → order…). Node size and colour can show any value you like, e.g.&nbsp;abundance or the difference between two groups. Documentation is available at https://grunwaldlab.github.io/metacoder_documentation/index.html</p>
+<section id="prepare-the-data-for-metacoder" class="level2">
+<h2 class="anchored" data-anchor-id="prepare-the-data-for-metacoder">Prepare the data for metacoder</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Turn the data into proportions</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="co">#Turn the data around: metacoder wants ASVs as rows and samples as columns</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>bactprop<span class="ot">&lt;-</span><span class="fu">t</span>(bact)</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="co">#Take proportions and make into percentages</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="co">#margin = 2 makes each SAMPLE (column) sum to 100%. Without it, every value would be divided</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="co">#by the grand total of the whole table, so deeply sequenced samples would dominate the plots.</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>bactprop<span class="ot">&lt;-</span><span class="fu">as.data.frame</span>(<span class="fu">prop.table</span>(<span class="fu">as.matrix</span>(bactprop), <span class="at">margin =</span> <span class="dv">2</span>))<span class="sc">*</span><span class="dv">100</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="fu">colSums</span>(bactprop)[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>]   <span class="co"># check: should all be 100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="read-in-the-taxonomy-information" class="level2">
+<h2 class="anchored" data-anchor-id="read-in-the-taxonomy-information">Read in the taxonomy information</h2>
+<p><strong>ADAPTING:</strong> use the taxonomy artifact made by <code>qiime feature-classifier classify-sklearn</code> on the <strong>same</strong> feature table. Look at a few taxonomy strings with <code>head(tax$data$Taxon)</code>. Common formats:</p>
+<ul>
+<li>Greengenes: <code>k__Bacteria; p__Firmicutes; c__Bacilli; ...</code></li>
+<li>SILVA 138: <code>d__Bacteria; p__Firmicutes; c__Bacilli; ...</code> (note <strong>d</strong> for domain)</li>
+<li>UNITE (fungal ITS): <code>k__Fungi;p__Ascomycota;c__...</code></li>
+</ul>
+<p>All three work with the code below. If yours looks different (e.g.&nbsp;no <code>x__</code> prefixes), you will need to change <code>class_regex</code> in the next section.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>tax<span class="ot">&lt;-</span><span class="fu">read_qza</span>(<span class="st">"taxonomy.qza"</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(tax<span class="sc">$</span>data<span class="sc">$</span>Taxon)</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="co">#Add taxonomy column to the bactprop data frame, matching on ASV ID</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>bactprop<span class="sc">$</span>taxonomy<span class="ot">&lt;-</span>tax<span class="sc">$</span>data<span class="sc">$</span>Taxon[<span class="fu">match</span>(<span class="fu">rownames</span>(bactprop), tax<span class="sc">$</span>data<span class="sc">$</span>Feature.ID)]</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="co">#Tidy up names that haven't been formatted properly</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="co">#(These lines repair taxonomy strings in which ';' was replaced by '.', which can happen if the file</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="co">#passed through other software. If your strings look normal they make no change.)</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>bactprop<span class="sc">$</span>taxonomy<span class="ot">&lt;-</span><span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">.__"</span>, <span class="st">""</span>, bactprop<span class="sc">$</span>taxonomy)</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>bactprop<span class="sc">$</span>taxonomy<span class="ot">&lt;-</span><span class="fu">gsub</span>(<span class="st">"</span><span class="sc">\\</span><span class="st">.([a-z]__)"</span>, <span class="st">";</span><span class="sc">\\</span><span class="st">1"</span>, bactprop<span class="sc">$</span>taxonomy)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="create-metacoder-taxmap-object" class="level2">
+<h2 class="anchored" data-anchor-id="create-metacoder-taxmap-object">Create metacoder (taxmap) object</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Remove reads unassigned at the Kingdom level</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>bactprop<span class="ot">&lt;-</span>bactprop[<span class="fu">grep</span>(<span class="st">"^Unassigned"</span>, bactprop<span class="sc">$</span>taxonomy, <span class="at">invert =</span> T),]</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Create taxmap object</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>bacttaxmap <span class="ot">&lt;-</span> <span class="fu">parse_tax_data</span>(bactprop,</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>                  <span class="at">class_cols =</span> <span class="st">"taxonomy"</span>, <span class="co"># The column in the input table</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>                  <span class="at">class_sep =</span> <span class="st">";"</span>, <span class="co"># What each taxon is separated by</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>                  <span class="at">class_regex =</span> <span class="st">"([a-z])__(.*)$"</span>, <span class="co"># splits "p__Firmicutes" into rank "p" and name "Firmicutes"</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>                  <span class="at">class_key =</span> <span class="fu">c</span>(<span class="st">"tax_rank"</span> <span class="ot">=</span> <span class="st">"taxon_rank"</span>, <span class="st">"name"</span> <span class="ot">=</span> <span class="st">"taxon_name"</span>))</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>bacttaxmap</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a><span class="co">#Remove taxa without names (e.g. "g__" with nothing after it)</span></span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>bacttaxmap <span class="ot">&lt;-</span> <span class="fu">filter_taxa</span>(bacttaxmap, taxon_names <span class="sc">!=</span> <span class="st">""</span>)</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a><span class="co">#Remove Archaea</span></span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a><span class="co">#ADAPTING: only relevant for 16S data. Delete or change for ITS/18S data (e.g. remove "Metazoa" or "Plantae").</span></span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>bacttaxmap <span class="ot">&lt;-</span> <span class="fu">filter_taxa</span>(bacttaxmap, taxon_names <span class="sc">==</span> <span class="st">"Archaea"</span>, <span class="at">subtaxa =</span> <span class="cn">TRUE</span>, <span class="at">invert=</span><span class="cn">TRUE</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a><span class="co">#'Collapse' the taxonomy to family level, so the tree is readable.</span></span>
+<span id="cb25-20"><a href="#cb25-20" aria-hidden="true" tabindex="-1"></a><span class="co">#Rank letters: k/d = kingdom/domain, p = phylum, c = class, o = order, f = family, g = genus, s = species.</span></span>
+<span id="cb25-21"><a href="#cb25-21" aria-hidden="true" tabindex="-1"></a><span class="co">#Use "o" or "c" for a simpler tree, "g" for more detail.</span></span>
+<span id="cb25-22"><a href="#cb25-22" aria-hidden="true" tabindex="-1"></a>bacttaxmap <span class="ot">&lt;-</span> <span class="fu">filter_taxa</span>(bacttaxmap, taxon_ranks <span class="sc">==</span> <span class="st">"f"</span>, <span class="at">supertaxa =</span> <span class="cn">TRUE</span>)   <span class="co"># &lt;-- ADAPT</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="plot-a-first-attempt-heat-tree" class="level2">
+<h2 class="anchored" data-anchor-id="plot-a-first-attempt-heat-tree">Plot a ‘first attempt’ heat tree</h2>
+<p>Here node size and colour both show <code>n_obs</code>: the number of ASVs assigned to each taxon (not the number of reads). Heat tree layouts are random, so each run looks a bit different; add <code>set.seed()</code> before it if you want the same layout every time.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">heat_tree</span>(bacttaxmap,</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_label =</span> taxon_names,</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_size =</span> n_obs,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_color =</span> n_obs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="plot-heat-trees-for-specific-sample-groups" class="level2">
+<h2 class="anchored" data-anchor-id="plot-heat-trees-for-specific-sample-groups">Plot heat trees for specific sample groups</h2>
+<p>Calculate the abundance of each taxon in each sample, then the mean for each body site.</p>
+<p><strong>ADAPTING:</strong> change <code>body.site</code> to your grouping factor. In the gut-only plot, change <code>gut</code> (four places) to one of <em>your</em> group names. If the group name contains a space or a hyphen, wrap it in backticks, e.g.&nbsp;<code>node_size = `left palm`</code>.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co">#The columns of the abundance table are the sample IDs.</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="co">#Abundance of each taxon in each sample (% of that sample's reads). Also used for the statistics below.</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>tax_abund_samp <span class="ot">&lt;-</span> <span class="fu">calc_taxon_abund</span>(bacttaxmap, <span class="st">"tax_data"</span>,</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>                                       <span class="at">cols =</span> <span class="fu">as.character</span>(metadata<span class="sc">$</span>sample.id))</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Mean abundance per group.</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="co">#Taking the mean (rather than the sum) makes groups with different numbers of samples comparable.</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>tax_abund <span class="ot">&lt;-</span> <span class="fu">calc_group_mean</span>(bacttaxmap, <span class="st">"tax_abund_samp"</span>,</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>                                       <span class="at">cols =</span> <span class="fu">as.character</span>(metadata<span class="sc">$</span>sample.id),</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>                                       <span class="at">groups =</span> <span class="fu">as.character</span>(metadata<span class="sc">$</span>body.site))   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>sum_abund <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>tax_abund[,<span class="sc">-</span><span class="dv">1</span>])</span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="co">#Plot a heat tree just for gut samples</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a>bacttaxmap <span class="sc">%&gt;%</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter_taxa</span>(bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>tax_abund<span class="sc">$</span>gut <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">%&gt;%</span>      <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">heat_tree</span>(</span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_label =</span> taxon_names,</span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_size =</span> gut,                                 <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_color =</span> gut,                                <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a>          <span class="at">initial_layout =</span> <span class="st">"re"</span>, <span class="at">layout =</span> <span class="st">"da"</span>,</span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a>          <span class="at">title =</span> <span class="st">"Gut"</span>,                                   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_color_axis_label =</span> <span class="st">"Mean relative abundance (%)"</span>,</span>
+<span id="cb27-23"><a href="#cb27-23" aria-hidden="true" tabindex="-1"></a>          <span class="at">node_size_axis_label =</span> <span class="st">"Mean relative abundance (%)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="differential-heat-trees-for-body-site" class="level2">
+<h2 class="anchored" data-anchor-id="differential-heat-trees-for-body-site">Differential heat trees for body site</h2>
+<p>A heat tree matrix compares every pair of groups. Each small tree is one comparison; the large tree at the bottom-left is a key showing the taxon names.</p>
+<p>This follows the approach in the metacoder documentation: it compares the <strong>individual samples</strong> of each pair of groups with a Wilcoxon test, and colours taxa by the log2 ratio of the group medians (+1 = twice as abundant, -1 = half as abundant). Taxa that are not significantly different after FDR correction are shown in grey.</p>
+<p><strong>ADAPTING:</strong> change <code>body.site</code> to your grouping factor. Note that the Wilcoxon test assumes samples are independent (see the design questions at the top). With very small groups (fewer than about 4 samples), few or no taxa may be significant.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Compare all pairs of groups, taxon by taxon</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table <span class="ot">&lt;-</span> <span class="fu">compare_groups</span>(bacttaxmap,</span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>                                <span class="at">data =</span> <span class="st">"tax_abund_samp"</span>,</span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>                                <span class="at">cols =</span> <span class="fu">as.character</span>(metadata<span class="sc">$</span>sample.id),</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>                                <span class="at">groups =</span> <span class="fu">as.character</span>(metadata<span class="sc">$</span>body.site))   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="co">#Correct the P values for the number of taxa tested</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table<span class="sc">$</span>wilcox_p_value <span class="ot">&lt;-</span> <span class="fu">p.adjust</span>(bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table<span class="sc">$</span>wilcox_p_value, <span class="at">method =</span> <span class="st">"fdr"</span>)</span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Set non-significant differences to 0 so they are drawn grey</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table<span class="sc">$</span>log2_median_ratio[bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table<span class="sc">$</span>wilcox_p_value <span class="sc">&gt;</span> <span class="fl">0.05</span>] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a><span class="co">#Put comparisons in the correct order</span></span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table<span class="ot">&lt;-</span>bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table[<span class="fu">with</span>(bacttaxmap<span class="sc">$</span>data<span class="sc">$</span>diff_table, <span class="fu">order</span>(treatment_1,treatment_2)),]</span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a><span class="co">#Draw heat tree matrix.</span></span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a><span class="co">#Positive values = more abundant in treatment_1 of that comparison; check bacttaxmap$data$diff_table</span></span>
+<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a><span class="co">#to confirm which group is which before describing a result.</span></span>
+<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>bacttaxmap <span class="sc">%&gt;%</span></span>
+<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">heat_tree_matrix</span>(<span class="at">data =</span> <span class="st">"diff_table"</span>,</span>
+<span id="cb28-19"><a href="#cb28-19" aria-hidden="true" tabindex="-1"></a>                   <span class="at">seed =</span> <span class="dv">47</span>,</span>
+<span id="cb28-20"><a href="#cb28-20" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_size =</span> sum_abund, <span class="co">#Use total abundance</span></span>
+<span id="cb28-21"><a href="#cb28-21" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_label =</span>  <span class="fu">ifelse</span>(sum_abund <span class="sc">&gt;=</span> <span class="dv">1</span>, <span class="fu">as.character</span>(taxon_names), <span class="cn">NA</span>), <span class="co"># only label taxa with &gt;= 1%</span></span>
+<span id="cb28-22"><a href="#cb28-22" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_label_size_trans =</span> <span class="st">"log10 area"</span>,</span>
+<span id="cb28-23"><a href="#cb28-23" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_label_size_range =</span> <span class="fu">c</span>(<span class="fl">0.02</span>, <span class="fl">0.03</span>),</span>
+<span id="cb28-24"><a href="#cb28-24" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_color =</span> log2_median_ratio,</span>
+<span id="cb28-25"><a href="#cb28-25" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_color_range =</span> <span class="fu">c</span>(<span class="st">"#FF2A00"</span>,<span class="st">"#DDDDDD"</span>,<span class="st">"#002AFF"</span>),</span>
+<span id="cb28-26"><a href="#cb28-26" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_color_trans =</span> <span class="st">"linear"</span>,</span>
+<span id="cb28-27"><a href="#cb28-27" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_color_interval =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">6</span>, <span class="dv">6</span>),   <span class="co"># log2 scale: +/-6 = 64-fold difference</span></span>
+<span id="cb28-28"><a href="#cb28-28" aria-hidden="true" tabindex="-1"></a>                   <span class="at">edge_color_interval =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">6</span>, <span class="dv">6</span>),</span>
+<span id="cb28-29"><a href="#cb28-29" aria-hidden="true" tabindex="-1"></a>                   <span class="at">row_label_color =</span> <span class="st">"#002AFF"</span>,</span>
+<span id="cb28-30"><a href="#cb28-30" aria-hidden="true" tabindex="-1"></a>                   <span class="at">col_label_color =</span> <span class="st">"#DD2A00"</span>,</span>
+<span id="cb28-31"><a href="#cb28-31" aria-hidden="true" tabindex="-1"></a>                   <span class="at">overlap_avoidance =</span> <span class="fl">0.73</span>,</span>
+<span id="cb28-32"><a href="#cb28-32" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_size_axis_label =</span> <span class="st">"Relative abundance"</span>,</span>
+<span id="cb28-33"><a href="#cb28-33" aria-hidden="true" tabindex="-1"></a>                   <span class="at">node_color_axis_label =</span> <span class="st">"Log2 ratio of medians"</span>,</span>
+<span id="cb28-34"><a href="#cb28-34" aria-hidden="true" tabindex="-1"></a>                   <span class="at">key_size =</span> <span class="fl">0.78</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="randomforests" class="level1">
+<h1>RandomForests</h1>
+<p>Random forests are a machine learning technique used to predict whether data can be correctly classified into specific groups. (It is also possible to use random forests to predict values on a continuous scale, but for simplicity that isn’t covered here.) There is a clear and user-friendly guide to random forests here: https://www.stat.berkeley.edu/~breiman/RandomForests/cc_home.htm. For (a lot) more technical detail, the original paper describing method is here: https://link.springer.com/article/10.1023%2FA%3A1010933404324.</p>
+<p><strong>ADAPTING:</strong></p>
+<ul>
+<li><code>y=</code> is the factor you want to predict. It <strong>must be a factor</strong> for classification; if you give it a number, randomForest silently does regression instead.</li>
+<li>Random forests need reasonable numbers per class (ideally 10+). With very unequal group sizes, the forest tends to predict the biggest class; look at the per-class errors in the confusion matrix, not just the overall error.</li>
+<li><strong>Non-independent samples inflate accuracy.</strong> In the example, samples from the same person at different times are very similar, so the forest partly “recognises the person” rather than the body site. Bear this in mind when interpreting.</li>
+<li>Results vary between runs: <code>set.seed()</code> makes them repeatable.</li>
+</ul>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Remove very rare ASVs (present in fewer than 3 samples). They can't help classification and slow the forest down a lot.</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>bact.rf<span class="ot">&lt;-</span>bact[, <span class="fu">colSums</span>(bact <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">&gt;=</span> <span class="dv">3</span>]   <span class="co"># &lt;-- ADAPT (3 is a judgement call)</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(bact.rf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="optimise-the-parameters" class="level4">
+<h4 class="anchored" data-anchor-id="optimise-the-parameters">Optimise the parameters</h4>
+<p>First, you need to optimise the settings for your data. Start by choosing the number of trees - more trees means more accuracy but also more computation time. Start by running a RF with a very large number of trees. The resultant graph should show an exponentially decreasing error rate (black line = overall out-of-bag error, coloured lines = each class). Choose the approximate point on the x axis where the error has reached its asymptote, and then round up. This is the number of trees you will use.</p>
+<p>Very large numbers of trees can take a long time on big datasets. Start with 10 000; increase it only if the lines haven’t flattened out.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">randomForest</span>(bact.rf, <span class="at">y=</span>metadata<span class="sc">$</span>body.site, <span class="at">proximity =</span> F, <span class="at">keep.forest =</span> F, <span class="at">ntree=</span><span class="dv">10000</span>))   <span class="co"># &lt;-- ADAPT y and ntree</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now you need to optimise the number of variables (<em>m</em>, called <code>mtry</code>) tried at each split when building the trees. The default is the square root of the number of ASVs. <code>tuneRF()</code> tries values of <em>m</em> around the default and reports the out-of-bag error for each. Choose the value with the lowest error. Substitute your choice of tree number for <code>ntreeTry</code>.</p>
+<p>The optional <code>rfcv()</code> step below answers a different question: it does <strong>not</strong> optimise <em>m</em>, but shows how classification error changes as the <strong>number of ASVs</strong> used is reduced (keeping only the most important ones). This tells you whether a small subset of ASVs classifies as well as all of them. Keep <code>cv.fold</code> small (e.g.&nbsp;5): you cannot have more folds than samples per class.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>tuned<span class="ot">&lt;-</span><span class="fu">tuneRF</span>(bact.rf, metadata<span class="sc">$</span>body.site, <span class="at">ntreeTry =</span> <span class="dv">5000</span>, <span class="at">stepFactor =</span> <span class="fl">1.5</span>, <span class="at">improve =</span> <span class="fl">0.01</span>, <span class="at">trace =</span> <span class="cn">TRUE</span>, <span class="at">plot =</span> <span class="cn">TRUE</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a>tuned</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Optional: how many ASVs are needed for good classification?</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a><span class="co">#set.seed(42)</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a><span class="co">#cv.treat&lt;-rfcv(bact.rf, metadata$body.site, cv.fold = 5, ntree = 5000)   # &lt;-- ADAPT</span></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a><span class="co">#plot(cv.treat$error.cv~cv.treat$n.var, type = "S", log = "x", xlab = "No. ASVs used", ylab = "Error rate", ylim = c(0,1), main = "RFCV")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="run-the-random-forest" class="level2">
+<h2 class="anchored" data-anchor-id="run-the-random-forest">Run the random forest</h2>
+<p>Run the random forest (substitute your choice of tree number for ntree and your choice of <em>m</em> for mtry). The most important result from a RF is the confusion matrix. The rows represent the true classes, and the columns represent the predicted classes. The matrix shows how many replicates from each true class were placed in each predicted class. The last column shows the proportion of replicates which were not correctly classified.</p>
+<p>To judge whether the classification is good, compare the error with what you’d get by guessing: with 4 equal-sized groups, random guessing gets 75% wrong.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Run a random forest classification for body site</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>siteRF<span class="ot">&lt;-</span><span class="fu">randomForest</span>(bact.rf, <span class="at">y=</span>metadata<span class="sc">$</span>body.site, <span class="at">importance =</span> T, <span class="at">proximity =</span> T, <span class="at">mtry =</span> <span class="dv">25</span>, <span class="at">ntree=</span><span class="dv">50000</span>)   <span class="co"># &lt;-- ADAPT y, mtry, ntree</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>siteRF   <span class="co"># prints the overall out-of-bag (OOB) error rate</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="co">#Look at how accurately the classification worked</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>siteRF<span class="sc">$</span>confusion</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a><span class="co">#Do an ordination plot based on the random forest (samples that the forest finds hard to tell apart are close together)</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>RFplot.site<span class="ot">&lt;-</span><span class="fu">MDSplot</span>(siteRF, metadata<span class="sc">$</span>body.site, <span class="at">palette =</span> cbfcol, <span class="at">xlim=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>,<span class="dv">1</span>), <span class="at">ylim=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>,<span class="dv">1</span>))   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a><span class="co">#Add 95% confidence intervals</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a><span class="fu">ordiellipse</span>(RFplot.site, metadata<span class="sc">$</span>body.site,<span class="at">conf=</span><span class="fl">0.95</span>,<span class="at">col=</span>cbfcol,<span class="at">lwd=</span><span class="dv">2</span>,<span class="at">draw=</span><span class="st">"lines"</span>)   <span class="co"># &lt;-- ADAPT</span></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a><span class="co">#Add a legend</span></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a><span class="fu">legend</span>(<span class="st">"topleft"</span>,  <span class="fu">c</span>(<span class="fu">levels</span>(metadata<span class="sc">$</span>body.site)), <span class="at">pch=</span><span class="fu">c</span>(<span class="dv">20</span>), <span class="at">bty=</span><span class="st">"n"</span>, <span class="at">cex=</span><span class="fl">0.8</span>, <span class="at">col=</span>cbfcol)   <span class="co"># &lt;-- ADAPT</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="find-which-variables-were-most-important-in-the-classification" class="level2">
+<h2 class="anchored" data-anchor-id="find-which-variables-were-most-important-in-the-classification">Find which variables were most important in the classification</h2>
+<p>The beauty of random forests is that they tell you not only how good the classification was, but also which variables (ASVs in the case of 16S data) were most important in determining the classification. This is calculated by randomly shuffling the values for each variable in turn, and comparing how much worse the error rate was for the shuffled data compared to the real data. The difference is the mean decrease in accuracy (MDA) for that variable. The random forest also calculates the Gini for each variable, which is a quick-and-dirty approximation of the MDA. <strong>N.B.</strong> Note that importance scores are only comparable within, not between, random forests. An “important” ASV is useful for telling groups apart; that doesn’t tell you which group it is more abundant in. Look at the per-class columns of <code>importance()</code> or plot its abundance by group.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Plot two measures of which variables were most important</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">varImpPlot</span>(siteRF, <span class="at">label=</span><span class="cn">NA</span>)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="co">#If you want to, look at the whole list</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="fu">importance</span>(siteRF)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="choose-a-subset-of-the-most-important-variables" class="level3">
+<h3 class="anchored" data-anchor-id="choose-a-subset-of-the-most-important-variables">Choose a subset of the most important variables</h3>
+<p>Often you will want to pick out the most important variables to explore them further. How many you choose is up to you, and there is no right answer. In looking at the graphs above, you can often see a ‘break point’ where there a group of variables with much higher MDAs than the rest. This example chooses the top 20 variables.</p>
+<p>The last line needs the <code>tax</code> object created in the metacoder section; if you skipped that section, run <code>tax&lt;-read_qza("taxonomy.qza")</code> first.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Extract the importance scores as a data frame</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>site.top.vars<span class="ot">&lt;-</span><span class="fu">as.data.frame</span>(<span class="fu">importance</span>(siteRF))</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="co">#Sort them in descending order of MDA and take the top 20</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>site.top.vars<span class="ot">&lt;-</span>site.top.vars[<span class="fu">order</span>(site.top.vars<span class="sc">$</span>MeanDecreaseAccuracy, <span class="at">decreasing =</span> T)[<span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>],]   <span class="co"># &lt;-- ADAPT number</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="co">#See what they are!</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>site.top.vars<span class="sc">$</span>taxonomy<span class="ot">&lt;-</span>tax<span class="sc">$</span>data<span class="sc">$</span>Taxon[<span class="fu">match</span>(<span class="fu">rownames</span>(site.top.vars), tax<span class="sc">$</span>data<span class="sc">$</span>Feature.ID)]</span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>site.top.vars[, <span class="fu">c</span>(<span class="st">"MeanDecreaseAccuracy"</span>, <span class="st">"taxonomy"</span>)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+</section>
+<section id="record-your-software-versions" class="level1">
+<h1>Record your software versions</h1>
+<p>Results can change between package versions. Save this output with your results and report the key versions (R, vegan, randomForest, metacoder) in your methods.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<hr>
+</section>
+<section id="appendix-changes-made-in-the-december-2026-review" class="level1">
+<h1>Appendix: changes made in the December 2026 review</h1>
+<p>For instructors: a list of the changes from the original 2021 script.</p>
+<ol type="1">
+<li><strong>Metadata import:</strong> added <code>comment.char = "#"</code> so the QIIME 2 <code>#q2:types</code> line isn’t read as a sample (it turned numeric columns into factors). First column renamed to <code>sample.id</code> so other ID headers work.</li>
+<li><strong>Sample matching:</strong> samples missing from either file are now dropped explicitly, and a <code>stopifnot()</code> check replaces the visual <code>all.equal()</code> check. Empty ASVs are removed.</li>
+<li><strong>Comment fix:</strong> after <code>t()</code>, samples are rows and ASVs columns (the original comment said the reverse).</li>
+<li><strong>NMDS:</strong> <code>pc = TRUE</code> (was the string <code>"TRUE"</code>); <code>set.seed()</code> and <code>stressplot()</code> added; y-axis label NMDS3 → NMDS2.</li>
+<li><strong>PERMANOVA:</strong> text and code referred to columns from another dataset (<code>stream</code>, <code>surface</code>, <code>Location</code>, <code>Sample.details</code>); replaced with <code>body.site</code> and <code>subject</code>. Duplicate heading removed. Clarified that <code>by = "margin"</code> never reports main effects contained in an interaction, and that reordering terms is unnecessary. Added <code>anova()</code> overall dispersion tests and an optional <code>blocks</code> example for non-independent samples.</li>
+<li><strong>Pairwise tests:</strong> now use the same transformed data (<code>froot</code>) as the PERMANOVA. <code>grep()</code> replaced with <code>match()</code> (partial matching broke with similar level names). Scenario 1’s <code>i != k</code> test ran some pairs twice when a factor had 4 or more levels (e.g.&nbsp;B–C and C–B), which also inflated the BH correction; it now runs each pair once. Result tables built with <code>rbind</code> so <code>p.adjust()</code> gets numeric P values. Scenario 2 skips empty combinations. <strong>Scenario 3 rewritten with <code>combn()</code>:</strong> the original loop never compared some pairs (e.g.&nbsp;level A × time 2 vs level B × time 1).</li>
+<li><strong>Metacoder:</strong> <code>prop.table(..., margin = 2)</code> so each sample sums to 100% (the original divided by the grand total). <code>metadata$index</code> (non-existent column) → <code>metadata$sample.id</code>. Group means instead of sums. Differential matrix now uses per-sample Wilcoxon tests with FDR correction and log2 median ratios (the original statistic ranged from -∞ to 1, so the -6 to 6 colour interval didn’t fit). Axis labels corrected.</li>
+<li><strong>Random forests:</strong> rare ASVs filtered; <code>set.seed()</code> added; the <code>rfcv()</code> step was described as optimising <em>m</em> (<code>mtry</code>) but actually varies the number of predictors, so <code>tuneRF()</code> is now used for <em>m</em> and <code>rfcv()</code> kept as optional with <code>cv.fold = 5</code> (100 folds exceeded the samples per class). Default first-pass tree number reduced from 100 000 to 10 000. Object <code>RFplot.surface</code> renamed <code>RFplot.site</code>.</li>
+<li>Added <code>sessionInfo()</code> at the end.</li>
+</ol>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
