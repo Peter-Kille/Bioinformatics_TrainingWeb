@@ -2,8 +2,8 @@
 title-block-style: default
 title-block-banner: darkred
 title-block-banner-color: white
-title: "performing PERMANOVA in Qiime2"
-subtitle: "Qiime2 Stats"
+title: "Qiime2 Stats"
+subtitle: "Performing PERMANOVA in Qiime2"
 author: "Dr. Sarah Christofides and Prof. Peter Kille"
 date: today
 affiliation: "Cardiff University"

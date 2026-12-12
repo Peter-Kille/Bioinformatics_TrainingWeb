@@ -63,8 +63,8 @@ ssh c9999999@anax.bios.cf.ac.uk -P 32222
 ```
 :::
 
-::: {.callout-note collapse="true"}
-## HPC cluster access: Masters students, postgraduate researchers or staff
+:::: {.callout-note collapse="false"}
+## HPC cluster access
 
 If you are provided with access to either teaching or research HPC systems you will only be provided with a host or server name - your username and password will be your Single Sign-On (SO) for the University - your student/staff number and your standard password.
 
@@ -73,21 +73,35 @@ Servers currently used include:
 Host Names:
 
 ```         
-gomphus.bios.cf.ac.uk
+gomphus-login.bios.cf.ac.uk
 or
 skomer.bios.cf.ac.uk
 ```
 
 With standard HPC the port number is always 22.
 
-***IMPORTANT*** Unlike the virtual machines, gomphus and skomer both use slurm job scheduling software to manage access to resources in a fair and equitable manner. For running full-scale jobs you will need to learn [how to interact with slurm correctly](http://hpc.bios.cf.ac.uk/docs/documentation/slurm). However, for the purposes of playing around whilst learning, it is better to create a virutal session by running the command
+***IMPORTANT*** Unlike the virtual machines, gomphus-login and skomer both use slurm job scheduling software to manage access to resources in a fair and equitable manner. For running full-scale jobs you will need to learn \[HPC cluster access: Masters students, postgraduate researchers or staff\]. However, for the purposes of playing around whilst learning, it is better to create a virtual session by running the command
 
 ```{bash}
 srun --pty bash -i
 ```
 
 You will need to run this every time that you log it. It will carve you out a little bit of space to interact freely with the machine whilst not interfering with others' work or crashing the whole system!
+
+::: {#hello .greeting .message style="color: red;"}
+## create 'symlinks' to classdata and mydata folders
+
+Linux `ln` command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the "target") by specifying a path thereto. The format is `ln -s [target location] [shortcut]`. I recommend you create the following symlinks at your root position. In this example your home cluster is 'hawker' - you will need to adadpt this is you have been assigned a different home cluster.
+
+```         
+ln -s /mnt/clusters/hawker/data/classdata classdata
+
+ln -s /mnt/clusters/hawker/data/${USER} mydata
+```
+
+If you are on research cluster you may wish to create the same links to you preferred `/mnt/scratch45/${USER}` and `/mnt/data/GROUP-[PI]/${USER}` folders.
 :::
+::::
 
 # Virtual Private Networks
 
@@ -154,6 +168,140 @@ You should now see the standard RStudio interface.
 ![Rstudio Interface](images/Rstudio_interface.png){width="60%"}
 
 You are now successful logged on to the server - so you know that your account and password work!!
+
+::: {.callout-note collapse="true"}
+# RStudio Container Version - needs gomphus-login
+
+# RStudio in a container
+
+You can run R on the HPC, close to your data and with more cores and memory than your laptop, using **RStudio Server running inside an Apptainer container**, and work with it in the web browser on your own computer.
+
+The container is a prebuilt image, `rstudio-461.sif`, started with `apptainer exec`. It runs a **server** inside a Slurm job, and you connect to it through an **SSH tunnel**.
+
+```         
+your browser  --->  localhost:8787  ===SSH tunnel via gomphus-login===>  compute node : port  --->  RStudio in the container
+```
+
+# Quick start
+
+- Step 1: Log in to `gomphus-login.bios.cf.ac.uk` and copy the RStudio job script into your scratch folder.
+- Step 2: Make sure you can open a **local** terminal on your own computer.
+- Step 3: Submit the job with `sbatch rstudio-server-461.job`.
+- Step 4: Print the `[jobid].err` file, copy the `ssh -NL ...` command it shows, and run it in your local terminal.
+- Step 5: Open `http://localhost:8787` in your browser and log in with the username and password from the `[jobid].err` file.
+- Step 6: Use RStudio. You can close and reopen the browser as often as you like until the job's time limit (8 hours).
+- Step 7: When finished, `scancel -f [jobid]`.
+
+# Detailed instructions
+
+## Step 1: Copy the job script into your scratch folder
+
+Log in to the student cluster and make a folder for RStudio in your own scratch space. Always work under `/mnt/clusters/[host]/data/${USER}`. The **host** used in the following example is hawker but this can be refined based on your assigned host.
+
+```{bash}
+ssh <username>@gomphus-login.bios.cf.ac.uk
+
+mkdir -p /mnt/clusters/hawker/data/${USER}/RStudio
+cd /mnt/clusters/hawker/data/${USER}/RStudio
+cp /mnt/clusters/hawker/data/classdata/RStudio/rstudio-server-461.job .
+
+# There is a specific job script for SRATools which uses shared libraries so you don't have to install the required packages from scratch.  In this case use:
+cp /mnt/clusters/hawker/data/classdata/RStudio/rstudio-server-461-SARTools.job .
+```
+
+You do not need to copy the container image itself. The job script uses the shared copy at `/mnt/clusters/hawker/data/classdata/RStudio/rstudio-461.sif`.
+
+## Step 2: Make sure you have a local terminal on your own computer
+
+The SSH tunnel is made from **your own computer**, not from the HPC.
+
+- **Windows 10 and 11:** open PowerShell or Windows Terminal. They include the `ssh` command.
+- **MobaXterm (Windows):** you can also use a local terminal tab. If the local bash environment is not installed, go to `Settings > Configuration > Terminal`, choose Bash under *Local environment*, let it install the plugin and restart MobaXterm. Clicking the **+** tab then opens a local terminal.
+- **macOS and Linux:** any terminal window.
+
+If you are off campus, connect to the university VPN first.
+
+## Step 3: Submit the job
+
+```{bash}
+cd /mnt/scratch/${USER}/RStudio
+sbatch rstudio-server-461.job
+squeue -u ${USER}
+```
+
+By default the job asks for 2 cores, 8 GB of memory and 8 hours on the `epyc` partition. For a longer session or a bigger analysis, edit the `#SBATCH` lines at the top of your copy of the script.
+
+The script starts RStudio Server from the container with a command like this, which shows how the container is started:
+
+```{bash}
+apptainer exec --bind ${BINDS} --contain --no-mount home ${SIFIMAGE} rserver ...
+```
+
+`--bind` makes your R package folder and data folders visible inside the container. `--contain` and `--no-mount home` keep the rest of the system out.
+
+## Step 4: Read the connection details and open the tunnel
+
+When the job is running (`R` in the `squeue` output), print the error file. The job ID is the number `sbatch` gave you.
+
+```{bash}
+cat [jobid].err
+```
+
+You should see something like this:
+
+```         
+#########################################
+# An rstudio-server session is launching.
+# To connect to this session you will need
+# to create an SSH tunnel from your local
+# workstation/desktop/laptop:
+
+   ssh -NL 8787:<node>:<port> <username>@gomphus-login.bios.cf.ac.uk
+
+   and point your web browser to http://localhost:8787
+
+# log in to RStudio Server using the following credentials:
+
+   user: <username>
+   password: <long random password>
+
+# RPackages user library set to:
+
+   RPackages: /mnt/scratch/<username>/R/Rpackages_461
+
+# When done using RStudio Server, terminate the job by:
+#  *  Issue the following command on the iago login node:
+
+      scancel -f <jobid>
+#########################################
+```
+
+(The script's message still says *iago login node*. Run `scancel` on `gomphus-login`.)
+
+Copy the `ssh -NL ...` line and run it in your **local** terminal. Enter your HPC password when asked. The command will then appear to do nothing: that is correct. It is holding the tunnel open, so leave that window open while you use RStudio.
+
+The `-N` option means "do not open a shell", and `-L 8787:<node>:<port>` means "send anything sent to port 8787 on my computer through gomphus-login to that port on the compute node where RStudio is running".
+
+## Step 5: Open RStudio in your browser
+
+Go to `http://localhost:8787` and log in with the `user` and `password` from the `[jobid].err` file.
+
+## Step 6: Use RStudio
+
+R packages you install are saved in `/mnt/scratch/${USER}/R/Rpackages_461`, so they are still there next time you start a session with the same image.
+
+You can close the browser and log back in as often as you like while the job is running. The session ends when the job reaches its time limit (8 hours by default).
+
+## Step 7: Stop the job when you have finished
+
+Please do not leave RStudio running when you are not using it: it holds cores and memory that other students need.
+
+```{bash}
+scancel -f [jobid]
+```
+
+Then close the tunnel in your local terminal with `Ctrl+C`.
+:::
 
 # SSH: connecting to the server
 

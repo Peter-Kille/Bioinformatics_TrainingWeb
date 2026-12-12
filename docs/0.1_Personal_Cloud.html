@@ -394,7 +394,7 @@ background: darkred;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./6.2_Stats_in_Qiime2.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">performing PERMANOVA in Qiime2</span></a>
+ <span class="menu-text">Qiime2 Stats</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -484,29 +484,39 @@ hawker.bios.cf.ac.uk</code></pre>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>HPC cluster access: Masters students, postgraduate researchers or staff
+<span class="screen-reader-only">Note</span>HPC cluster access
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-2" class="callout-2-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <p>If you are provided with access to either teaching or research HPC systems you will only be provided with a host or server name - your username and password will be your Single Sign-On (SO) for the University - your student/staff number and your standard password.</p>
 <p>Servers currently used include:</p>
 <p>Host Names:</p>
-<pre><code>gomphus.bios.cf.ac.uk
+<pre><code>gomphus-login.bios.cf.ac.uk
 or
 skomer.bios.cf.ac.uk</code></pre>
 <p>With standard HPC the port number is always 22.</p>
-<p><strong><em>IMPORTANT</em></strong> Unlike the virtual machines, gomphus and skomer both use slurm job scheduling software to manage access to resources in a fair and equitable manner. For running full-scale jobs you will need to learn <a href="http://hpc.bios.cf.ac.uk/docs/documentation/slurm">how to interact with slurm correctly</a>. However, for the purposes of playing around whilst learning, it is better to create a virutal session by running the command</p>
+<p><strong><em>IMPORTANT</em></strong> Unlike the virtual machines, gomphus-login and skomer both use slurm job scheduling software to manage access to resources in a fair and equitable manner. For running full-scale jobs you will need to learn [HPC cluster access: Masters students, postgraduate researchers or staff]. However, for the purposes of playing around whilst learning, it is better to create a virtual session by running the command</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">srun</span> <span class="at">--pty</span> bash <span class="at">-i</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>You will need to run this every time that you log it. It will carve you out a little bit of space to interact freely with the machine whilst not interfering with others’ work or crashing the whole system!</p>
+<div id="hello" class="greeting message" style="color: red;">
+<section id="create-symlinks-to-classdata-and-mydata-folders" class="level2">
+<h2 class="anchored" data-anchor-id="create-symlinks-to-classdata-and-mydata-folders">create ‘symlinks’ to classdata and mydata folders</h2>
+<p>Linux <code>ln</code> command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is <code>ln -s [target location] [shortcut]</code>. I recommend you create the following symlinks at your root position. In this example your home cluster is ‘hawker’ - you will need to adadpt this is you have been assigned a different home cluster.</p>
+<pre><code>ln -s /mnt/clusters/hawker/data/classdata classdata
+
+ln -s /mnt/clusters/hawker/data/${USER} mydata</code></pre>
+<p>If you are on research cluster you may wish to create the same links to you preferred <code>/mnt/scratch45/${USER}</code> and <code>/mnt/data/GROUP-[PI]/${USER}</code> folders.</p>
+</section>
+</div>
 </div>
 </div>
 </div>
@@ -577,6 +587,133 @@ skomer.bios.cf.ac.uk</code></pre>
 </figure>
 </div>
 <p>You are now successful logged on to the server - so you know that your account and password work!!</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>RStudio Container Version - needs gomphus-login
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<section id="rstudio-in-a-container" class="level1">
+<h1>RStudio in a container</h1>
+<p>You can run R on the HPC, close to your data and with more cores and memory than your laptop, using <strong>RStudio Server running inside an Apptainer container</strong>, and work with it in the web browser on your own computer.</p>
+<p>The container is a prebuilt image, <code>rstudio-461.sif</code>, started with <code>apptainer exec</code>. It runs a <strong>server</strong> inside a Slurm job, and you connect to it through an <strong>SSH tunnel</strong>.</p>
+<pre><code>your browser  ---&gt;  localhost:8787  ===SSH tunnel via gomphus-login===&gt;  compute node : port  ---&gt;  RStudio in the container</code></pre>
+</section>
+<section id="quick-start" class="level1">
+<h1>Quick start</h1>
+<ul>
+<li>Step 1: Log in to <code>gomphus-login.bios.cf.ac.uk</code> and copy the RStudio job script into your scratch folder.</li>
+<li>Step 2: Make sure you can open a <strong>local</strong> terminal on your own computer.</li>
+<li>Step 3: Submit the job with <code>sbatch rstudio-server-461.job</code>.</li>
+<li>Step 4: Print the <code>[jobid].err</code> file, copy the <code>ssh -NL ...</code> command it shows, and run it in your local terminal.</li>
+<li>Step 5: Open <code>http://localhost:8787</code> in your browser and log in with the username and password from the <code>[jobid].err</code> file.</li>
+<li>Step 6: Use RStudio. You can close and reopen the browser as often as you like until the job’s time limit (8 hours).</li>
+<li>Step 7: When finished, <code>scancel -f [jobid]</code>.</li>
+</ul>
+</section>
+<section id="detailed-instructions" class="level1">
+<h1>Detailed instructions</h1>
+<section id="step-1-copy-the-job-script-into-your-scratch-folder" class="level2">
+<h2 class="anchored" data-anchor-id="step-1-copy-the-job-script-into-your-scratch-folder">Step 1: Copy the job script into your scratch folder</h2>
+<p>Log in to the student cluster and make a folder for RStudio in your own scratch space. Always work under <code>/mnt/clusters/[host]/data/${USER}</code>. The <strong>host</strong> used in the following example is hawker but this can be refined based on your assigned host.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="op">&lt;</span>username<span class="op">&gt;</span>@gomphus-login.bios.cf.ac.uk</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> /mnt/clusters/hawker/data/<span class="va">${USER}</span>/RStudio</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> /mnt/clusters/hawker/data/<span class="va">${USER}</span>/RStudio</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> /mnt/clusters/hawker/data/classdata/RStudio/rstudio-server-461.job .</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co"># There is a specific job script for SRATools which uses shared libraries so you don't have to install the required packages from scratch.  In this case use:</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cp</span> /mnt/clusters/hawker/data/classdata/RStudio/rstudio-server-461-SARTools.job .</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>You do not need to copy the container image itself. The job script uses the shared copy at <code>/mnt/clusters/hawker/data/classdata/RStudio/rstudio-461.sif</code>.</p>
+</section>
+<section id="step-2-make-sure-you-have-a-local-terminal-on-your-own-computer" class="level2">
+<h2 class="anchored" data-anchor-id="step-2-make-sure-you-have-a-local-terminal-on-your-own-computer">Step 2: Make sure you have a local terminal on your own computer</h2>
+<p>The SSH tunnel is made from <strong>your own computer</strong>, not from the HPC.</p>
+<ul>
+<li><strong>Windows 10 and 11:</strong> open PowerShell or Windows Terminal. They include the <code>ssh</code> command.</li>
+<li><strong>MobaXterm (Windows):</strong> you can also use a local terminal tab. If the local bash environment is not installed, go to <code>Settings &gt; Configuration &gt; Terminal</code>, choose Bash under <em>Local environment</em>, let it install the plugin and restart MobaXterm. Clicking the <strong>+</strong> tab then opens a local terminal.</li>
+<li><strong>macOS and Linux:</strong> any terminal window.</li>
+</ul>
+<p>If you are off campus, connect to the university VPN first.</p>
+</section>
+<section id="step-3-submit-the-job" class="level2">
+<h2 class="anchored" data-anchor-id="step-3-submit-the-job">Step 3: Submit the job</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> /mnt/scratch/<span class="va">${USER}</span>/RStudio</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">sbatch</span> rstudio-server-461.job</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">${USER}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>By default the job asks for 2 cores, 8 GB of memory and 8 hours on the <code>epyc</code> partition. For a longer session or a bigger analysis, edit the <code>#SBATCH</code> lines at the top of your copy of the script.</p>
+<p>The script starts RStudio Server from the container with a command like this, which shows how the container is started:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainer</span> exec <span class="at">--bind</span> <span class="va">${BINDS}</span> <span class="at">--contain</span> <span class="at">--no-mount</span> home <span class="va">${SIFIMAGE}</span> rserver ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>--bind</code> makes your R package folder and data folders visible inside the container. <code>--contain</code> and <code>--no-mount home</code> keep the rest of the system out.</p>
+</section>
+<section id="step-4-read-the-connection-details-and-open-the-tunnel" class="level2">
+<h2 class="anchored" data-anchor-id="step-4-read-the-connection-details-and-open-the-tunnel">Step 4: Read the connection details and open the tunnel</h2>
+<p>When the job is running (<code>R</code> in the <code>squeue</code> output), print the error file. The job ID is the number <code>sbatch</code> gave you.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> <span class="pp">[</span><span class="ss">jobid</span><span class="pp">]</span>.err</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>You should see something like this:</p>
+<pre><code>#########################################
+# An rstudio-server session is launching.
+# To connect to this session you will need
+# to create an SSH tunnel from your local
+# workstation/desktop/laptop:
+
+   ssh -NL 8787:&lt;node&gt;:&lt;port&gt; &lt;username&gt;@gomphus-login.bios.cf.ac.uk
+
+   and point your web browser to http://localhost:8787
+
+# log in to RStudio Server using the following credentials:
+
+   user: &lt;username&gt;
+   password: &lt;long random password&gt;
+
+# RPackages user library set to:
+
+   RPackages: /mnt/scratch/&lt;username&gt;/R/Rpackages_461
+
+# When done using RStudio Server, terminate the job by:
+#  *  Issue the following command on the iago login node:
+
+      scancel -f &lt;jobid&gt;
+#########################################</code></pre>
+<p>(The script’s message still says <em>iago login node</em>. Run <code>scancel</code> on <code>gomphus-login</code>.)</p>
+<p>Copy the <code>ssh -NL ...</code> line and run it in your <strong>local</strong> terminal. Enter your HPC password when asked. The command will then appear to do nothing: that is correct. It is holding the tunnel open, so leave that window open while you use RStudio.</p>
+<p>The <code>-N</code> option means “do not open a shell”, and <code>-L 8787:&lt;node&gt;:&lt;port&gt;</code> means “send anything sent to port 8787 on my computer through gomphus-login to that port on the compute node where RStudio is running”.</p>
+</section>
+<section id="step-5-open-rstudio-in-your-browser" class="level2">
+<h2 class="anchored" data-anchor-id="step-5-open-rstudio-in-your-browser">Step 5: Open RStudio in your browser</h2>
+<p>Go to <code>http://localhost:8787</code> and log in with the <code>user</code> and <code>password</code> from the <code>[jobid].err</code> file.</p>
+</section>
+<section id="step-6-use-rstudio" class="level2">
+<h2 class="anchored" data-anchor-id="step-6-use-rstudio">Step 6: Use RStudio</h2>
+<p>R packages you install are saved in <code>/mnt/scratch/${USER}/R/Rpackages_461</code>, so they are still there next time you start a session with the same image.</p>
+<p>You can close the browser and log back in as often as you like while the job is running. The session ends when the job reaches its time limit (8 hours by default).</p>
+</section>
+<section id="step-7-stop-the-job-when-you-have-finished" class="level2">
+<h2 class="anchored" data-anchor-id="step-7-stop-the-job-when-you-have-finished">Step 7: Stop the job when you have finished</h2>
+<p>Please do not leave RStudio running when you are not using it: it holds cores and memory that other students need.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">scancel</span> <span class="at">-f</span> <span class="pp">[</span><span class="ss">jobid</span><span class="pp">]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Then close the tunnel in your local terminal with <code>Ctrl+C</code>.</p>
+</section>
+</section>
+</div>
+</div>
+</div>
 </section>
 <section id="ssh-connecting-to-the-server" class="level1">
 <h1>SSH: connecting to the server</h1>
@@ -585,7 +722,7 @@ skomer.bios.cf.ac.uk</code></pre>
 <h2 class="anchored" data-anchor-id="ssh-using-mobaxterm---connecting-to-the-server-on-a-pc">SSH using MobaXterm - connecting to the server on a PC</h2>
 <p>MobaXterm is an excellent piece of software that supports SSH and enables you to create a SSH connection between your PC and the server. It has a built-in SFTP (Secure File Transfer Protocol) for file transfer, X-forwarding (graphical emulation) for using graphical applications remotely, and allows you to open multiple windows to your server. You can download the <a href="https://mobaxterm.mobatek.net/download.html">MobaXTerm</a> from their website.</p>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -594,14 +731,14 @@ skomer.bios.cf.ac.uk</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>I suggest downloading and installing the ‘Installer Addition’ as it will fully install on your system. In contrast, the portable version provides a simple executable (.exe) that can be placed on a data pen or used in machines where you do not have administrator privileges to install software.</p>
 </div>
 </div>
 </div>
 <div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon"></i>
 </div>
@@ -610,7 +747,7 @@ skomer.bios.cf.ac.uk</code></pre>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>You will not have administrator privileges to install the ‘Installer Addition’ on a University-managed machine. Instead, download the portable version which provides a simple executable (.exe) that can used on a machine where you do not have administrator privileges to install software.</p>
 </div>

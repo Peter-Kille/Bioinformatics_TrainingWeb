@@ -97,67 +97,67 @@
   {
     "objectID": "6.2_Stats_in_Qiime2.html",
     "href": "6.2_Stats_in_Qiime2.html",
-    "title": "performing PERMANOVA in Qiime2",
+    "title": "Qiime2 Stats",
     "section": "",
     "text": "PERMANOVA tests whether community composition differs between groups of samples. QIIME 2 runs it on a distance matrix (.qza), so you need one of those first.\nThe examples below use the QIIME 2 “Moving Pictures” tutorial data (the same data as the R workflow). Commands are written for a Linux/macOS terminal with QIIME 2 activated; the \\ at the end of a line means the command continues on the next line.",
     "crumbs": [
       "Session 6. Microbial community analysis",
-      "performing PERMANOVA in Qiime2"
+      "Qiime2 Stats"
     ]
   },
   {
     "objectID": "6.2_Stats_in_Qiime2.html#step-1-get-a-distance-matrix",
     "href": "6.2_Stats_in_Qiime2.html#step-1-get-a-distance-matrix",
-    "title": "performing PERMANOVA in Qiime2",
+    "title": "Qiime2 Stats",
     "section": "Step 1: Get a distance matrix",
     "text": "Step 1: Get a distance matrix\nOption A: you’ve already run core-metrics-phylogenetic. It writes four distance matrices into its output folder:\n\n\n\n\n\n\n\nFile\nWhat it measures\n\n\n\n\nbray_curtis_distance_matrix.qza\nAbundance-weighted; the same metric as the R script\n\n\njaccard_distance_matrix.qza\nPresence/absence only\n\n\nunweighted_unifrac_distance_matrix.qza\nPresence/absence, taking phylogeny into account\n\n\nweighted_unifrac_distance_matrix.qza\nAbundance plus phylogeny\n\n\n\nOption B: make one yourself.\n\nqiime diversity beta \\\n  --i-table table.qza \\\n  --p-metric braycurtis \\\n  --o-distance-matrix bray_curtis_distance_matrix.qza\n\n\n\n\n\n\n\nImportantSequencing depth\n\n\n\ncore-metrics handles uneven depth by rarefying, which subsamples every sample to the same number of reads (set with --p-sampling-depth). Option B doesn’t rarefy, so use a rarefied table, or use the R script, which puts depth into the model as a term instead.",
     "crumbs": [
       "Session 6. Microbial community analysis",
-      "performing PERMANOVA in Qiime2"
+      "Qiime2 Stats"
     ]
   },
   {
     "objectID": "6.2_Stats_in_Qiime2.html#step-2a-one-categorical-factor-beta-group-significance",
     "href": "6.2_Stats_in_Qiime2.html#step-2a-one-categorical-factor-beta-group-significance",
-    "title": "performing PERMANOVA in Qiime2",
+    "title": "Qiime2 Stats",
     "section": "Step 2a: One categorical factor (beta-group-significance)",
     "text": "Step 2a: One categorical factor (beta-group-significance)\nUse this when you have one grouping column, such as body site.\n\nqiime diversity beta-group-significance \\\n  --i-distance-matrix core-metrics-results/bray_curtis_distance_matrix.qza \\\n  --m-metadata-file sample-metadata.tsv \\\n  --m-metadata-column body-site \\\n  --p-method permanova \\\n  --p-pairwise \\\n  --p-permutations 999 \\\n  --o-visualization bray-body-site-permanova.qzv\n\n\n\n\n\n\n\n\nOption\nWhat it does\n\n\n\n\n--m-metadata-column\nThe grouping column, spelled exactly as in your metadata file. Change this for your data.\n\n\n--p-method permanova\nRuns PERMANOVA.\n\n\n--p-pairwise\nAlso compares every pair of groups. The q-value column is the P value adjusted for multiple testing (Benjamini–Hochberg).\n\n\n--p-permutations 999\nHow many times the labels are shuffled. 999 is standard.\n\n\n\n\nCheck the assumption with PERMDISP\nUse the same command with --p-method permdisp. As in the R script, you want this result to be non-significant: the spread of points should be similar in every group.\n\nqiime diversity beta-group-significance \\\n  --i-distance-matrix core-metrics-results/bray_curtis_distance_matrix.qza \\\n  --m-metadata-file sample-metadata.tsv \\\n  --m-metadata-column body-site \\\n  --p-method permdisp \\\n  --o-visualization bray-body-site-permdisp.qzv",
     "crumbs": [
       "Session 6. Microbial community analysis",
-      "performing PERMANOVA in Qiime2"
+      "Qiime2 Stats"
     ]
   },
   {
     "objectID": "6.2_Stats_in_Qiime2.html#step-2b-several-factors-interactions-or-continuous-variables-adonis",
     "href": "6.2_Stats_in_Qiime2.html#step-2b-several-factors-interactions-or-continuous-variables-adonis",
-    "title": "performing PERMANOVA in Qiime2",
+    "title": "Qiime2 Stats",
     "section": "Step 2b: Several factors, interactions or continuous variables (adonis)",
     "text": "Step 2b: Several factors, interactions or continuous variables (adonis)\nUse adonis when you want to test more than one factor at once, an interaction, or a numeric variable such as time.\n\nqiime diversity adonis \\\n  --i-distance-matrix core-metrics-results/bray_curtis_distance_matrix.qza \\\n  --m-metadata-file sample-metadata-adonis.tsv \\\n  --p-formula \"body_site*subject\" \\\n  --p-permutations 999 \\\n  --o-visualization bray-adonis.qzv\n\n\nFormula syntax: A+B tests each factor separately. A*B tests each factor plus their interaction (A+B+A:B).\nColumn names: the formula is passed to R, so names containing hyphens (body-site) can fail. Make a copy of the metadata file and rename those columns with underscores (body_site, reported_antibiotic_usage). That copy is the sample-metadata-adonis.tsv in the command above.\nTerm order: QIIME 2’s adonis tests terms sequentially (check this for your QIIME 2 version), so each term is tested after the terms listed before it. Put variables you want to control for first, e.g. \"subject+body_site\". The R script uses by = \"margin\" instead, where order doesn’t matter, so its numbers can differ.",
     "crumbs": [
       "Session 6. Microbial community analysis",
-      "performing PERMANOVA in Qiime2"
+      "Qiime2 Stats"
     ]
   },
   {
     "objectID": "6.2_Stats_in_Qiime2.html#step-3-view-the-results",
     "href": "6.2_Stats_in_Qiime2.html#step-3-view-the-results",
-    "title": "performing PERMANOVA in Qiime2",
+    "title": "Qiime2 Stats",
     "section": "Step 3: View the results",
     "text": "Step 3: View the results\n\nqiime tools view bray-body-site-permanova.qzv\n\nYou can also drag the .qzv file onto https://view.qiime2.org.\nWhat to report:\n\nPseudo-F: the test statistic.\np-value: whether the groups differ. For pairwise comparisons, report the q-value.\nR² (from adonis only): the proportion of variation explained.\n\n\n\n\n\n\n\nTipExample write-up\n\n\n\n“Community composition differed between body sites (PERMANOVA on Bray–Curtis, pseudo-F = 25.4, P = 0.001, 999 permutations).”",
     "crumbs": [
       "Session 6. Microbial community analysis",
-      "performing PERMANOVA in Qiime2"
+      "Qiime2 Stats"
     ]
   },
   {
     "objectID": "6.2_Stats_in_Qiime2.html#when-to-use-the-r-workflow-instead",
     "href": "6.2_Stats_in_Qiime2.html#when-to-use-the-r-workflow-instead",
-    "title": "performing PERMANOVA in Qiime2",
+    "title": "Qiime2 Stats",
     "section": "When to use the R workflow instead",
     "text": "When to use the R workflow instead\nQIIME 2 PERMANOVA can’t do the following. The R script can:\n\nNon-independent samples (repeated measures, plots, patients). QIIME 2 can’t restrict the shuffling to within groups; R does it with blocks.\nDepth as a term in the model instead of rarefying.\nPairwise tests within an interaction (Scenarios 2 and 3).",
     "crumbs": [
       "Session 6. Microbial community analysis",
-      "performing PERMANOVA in Qiime2"
+      "Qiime2 Stats"
     ]
   },
   {
@@ -634,6 +634,94 @@
     ]
   },
   {
+    "objectID": "0.1_Personal_Cloud.html#create-symlinks-to-classdata-and-mydata-folders",
+    "href": "0.1_Personal_Cloud.html#create-symlinks-to-classdata-and-mydata-folders",
+    "title": "Personal Cloud",
+    "section": "create ‘symlinks’ to classdata and mydata folders",
+    "text": "create ‘symlinks’ to classdata and mydata folders\nLinux ln command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is ln -s [target location] [shortcut]. I recommend you create the following symlinks at your root position. In this example your home cluster is ‘hawker’ - you will need to adadpt this is you have been assigned a different home cluster.\nln -s /mnt/clusters/hawker/data/classdata classdata\n\nln -s /mnt/clusters/hawker/data/${USER} mydata\nIf you are on research cluster you may wish to create the same links to you preferred /mnt/scratch45/${USER} and /mnt/data/GROUP-[PI]/${USER} folders.",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
+    "objectID": "0.1_Personal_Cloud.html#step-1-copy-the-job-script-into-your-scratch-folder",
+    "href": "0.1_Personal_Cloud.html#step-1-copy-the-job-script-into-your-scratch-folder",
+    "title": "Personal Cloud",
+    "section": "Step 1: Copy the job script into your scratch folder",
+    "text": "Step 1: Copy the job script into your scratch folder\nLog in to the student cluster and make a folder for RStudio in your own scratch space. Always work under /mnt/clusters/[host]/data/${USER}. The host used in the following example is hawker but this can be refined based on your assigned host.\n\nssh &lt;username&gt;@gomphus-login.bios.cf.ac.uk\n\nmkdir -p /mnt/clusters/hawker/data/${USER}/RStudio\ncd /mnt/clusters/hawker/data/${USER}/RStudio\ncp /mnt/clusters/hawker/data/classdata/RStudio/rstudio-server-461.job .\n\n# There is a specific job script for SRATools which uses shared libraries so you don't have to install the required packages from scratch.  In this case use:\ncp /mnt/clusters/hawker/data/classdata/RStudio/rstudio-server-461-SARTools.job .\n\nYou do not need to copy the container image itself. The job script uses the shared copy at /mnt/clusters/hawker/data/classdata/RStudio/rstudio-461.sif.",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
+    "objectID": "0.1_Personal_Cloud.html#step-2-make-sure-you-have-a-local-terminal-on-your-own-computer",
+    "href": "0.1_Personal_Cloud.html#step-2-make-sure-you-have-a-local-terminal-on-your-own-computer",
+    "title": "Personal Cloud",
+    "section": "Step 2: Make sure you have a local terminal on your own computer",
+    "text": "Step 2: Make sure you have a local terminal on your own computer\nThe SSH tunnel is made from your own computer, not from the HPC.\n\nWindows 10 and 11: open PowerShell or Windows Terminal. They include the ssh command.\nMobaXterm (Windows): you can also use a local terminal tab. If the local bash environment is not installed, go to Settings &gt; Configuration &gt; Terminal, choose Bash under Local environment, let it install the plugin and restart MobaXterm. Clicking the + tab then opens a local terminal.\nmacOS and Linux: any terminal window.\n\nIf you are off campus, connect to the university VPN first.",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
+    "objectID": "0.1_Personal_Cloud.html#step-3-submit-the-job",
+    "href": "0.1_Personal_Cloud.html#step-3-submit-the-job",
+    "title": "Personal Cloud",
+    "section": "Step 3: Submit the job",
+    "text": "Step 3: Submit the job\n\ncd /mnt/scratch/${USER}/RStudio\nsbatch rstudio-server-461.job\nsqueue -u ${USER}\n\nBy default the job asks for 2 cores, 8 GB of memory and 8 hours on the epyc partition. For a longer session or a bigger analysis, edit the #SBATCH lines at the top of your copy of the script.\nThe script starts RStudio Server from the container with a command like this, which shows how the container is started:\n\napptainer exec --bind ${BINDS} --contain --no-mount home ${SIFIMAGE} rserver ...\n\n--bind makes your R package folder and data folders visible inside the container. --contain and --no-mount home keep the rest of the system out.",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
+    "objectID": "0.1_Personal_Cloud.html#step-4-read-the-connection-details-and-open-the-tunnel",
+    "href": "0.1_Personal_Cloud.html#step-4-read-the-connection-details-and-open-the-tunnel",
+    "title": "Personal Cloud",
+    "section": "Step 4: Read the connection details and open the tunnel",
+    "text": "Step 4: Read the connection details and open the tunnel\nWhen the job is running (R in the squeue output), print the error file. The job ID is the number sbatch gave you.\n\ncat [jobid].err\n\nYou should see something like this:\n#########################################\n# An rstudio-server session is launching.\n# To connect to this session you will need\n# to create an SSH tunnel from your local\n# workstation/desktop/laptop:\n\n   ssh -NL 8787:&lt;node&gt;:&lt;port&gt; &lt;username&gt;@gomphus-login.bios.cf.ac.uk\n\n   and point your web browser to http://localhost:8787\n\n# log in to RStudio Server using the following credentials:\n\n   user: &lt;username&gt;\n   password: &lt;long random password&gt;\n\n# RPackages user library set to:\n\n   RPackages: /mnt/scratch/&lt;username&gt;/R/Rpackages_461\n\n# When done using RStudio Server, terminate the job by:\n#  *  Issue the following command on the iago login node:\n\n      scancel -f &lt;jobid&gt;\n#########################################\n(The script’s message still says iago login node. Run scancel on gomphus-login.)\nCopy the ssh -NL ... line and run it in your local terminal. Enter your HPC password when asked. The command will then appear to do nothing: that is correct. It is holding the tunnel open, so leave that window open while you use RStudio.\nThe -N option means “do not open a shell”, and -L 8787:&lt;node&gt;:&lt;port&gt; means “send anything sent to port 8787 on my computer through gomphus-login to that port on the compute node where RStudio is running”.",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
+    "objectID": "0.1_Personal_Cloud.html#step-5-open-rstudio-in-your-browser",
+    "href": "0.1_Personal_Cloud.html#step-5-open-rstudio-in-your-browser",
+    "title": "Personal Cloud",
+    "section": "Step 5: Open RStudio in your browser",
+    "text": "Step 5: Open RStudio in your browser\nGo to http://localhost:8787 and log in with the user and password from the [jobid].err file.",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
+    "objectID": "0.1_Personal_Cloud.html#step-6-use-rstudio",
+    "href": "0.1_Personal_Cloud.html#step-6-use-rstudio",
+    "title": "Personal Cloud",
+    "section": "Step 6: Use RStudio",
+    "text": "Step 6: Use RStudio\nR packages you install are saved in /mnt/scratch/${USER}/R/Rpackages_461, so they are still there next time you start a session with the same image.\nYou can close the browser and log back in as often as you like while the job is running. The session ends when the job reaches its time limit (8 hours by default).",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
+    "objectID": "0.1_Personal_Cloud.html#step-7-stop-the-job-when-you-have-finished",
+    "href": "0.1_Personal_Cloud.html#step-7-stop-the-job-when-you-have-finished",
+    "title": "Personal Cloud",
+    "section": "Step 7: Stop the job when you have finished",
+    "text": "Step 7: Stop the job when you have finished\nPlease do not leave RStudio running when you are not using it: it holds cores and memory that other students need.\n\nscancel -f [jobid]\n\nThen close the tunnel in your local terminal with Ctrl+C.",
+    "crumbs": [
+      "Session 0. HPC and Personal Cloud",
+      "Personal Cloud"
+    ]
+  },
+  {
     "objectID": "0.1_Personal_Cloud.html#ssh-using-mobaxterm---connecting-to-the-server-on-a-pc",
     "href": "0.1_Personal_Cloud.html#ssh-using-mobaxterm---connecting-to-the-server-on-a-pc",
     "title": "Personal Cloud",
@@ -913,7 +1001,7 @@
     "href": "1.5_Extension_Gomphus_Slurm_HPC.html",
     "title": "Extension Gomphus Slurm HPC",
     "section": "",
-    "text": "All HPC are slightly different and it is important to understand the specific system you are using.\n\n\n\n\nHPC system available to big data masters students:\nhost\ngomphus-login.bios.cf.ac.uk\nUser name university username Password SSO Password Port 22\nWe suggest you use (MobaXterm)[https://mobaxterm.mobatek.net/] (PC) and terminal SSH (Mac) to access the server and MobaXtrem and (cyberduck)[https://cyberduck.io/] or (filezilla)[https://filezilla-project.org/] to allow secure file transfer (sftp) between server and local computer resources.\n\n\n\n\nLinux ln command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is ln -s [target location] [shortcut]. I recommend you create the following symlinks at your root position.\nln -s /mnt/clusters/sponsa/data/classdata classdata\n\nln -s /mnt/clusters/sponsa/data/${USER} mydata\n\n\nYou should now see two sym links at you root classdata and mydata that will allow you to address these locations using:\n~/classdata/\n~/mydata/\n\n\n\n\n\n\nReview what ‘storage’ resources are available to you.\nquota -us [username]\n\nThis should display the following information:\nDisk quotas for user smbpk (uid 31961):\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nFilesystem\nspace\nquota\nlimit\ngrac\nfiles\nquota\nlimit\ngrace\n\n\n\n\n/dev/mapper/cl-root\n32K\n5120M\n7168M\n\n13\n0\n0\n\n\n\n192.168.2.41:/mnt/data/clusters/anax\n4K\n1978G\n2078G\n\n6\n0\n0\n\n\n\n\n\nCheck your personal disc usage in mydata (du is the disc utility -h = human readable, -s = summarise )\ndu -sh ~/mydata/\n\n\n\n\nThe head node on gomphus is a 16 cpu / 32 Gb RAM server…..but it provides access to a serise of servers.\nThe head node has a specific script that displays the resources available to you. Run the command:\ngomphus.node_availability.sh\nThis should display the following information:\n\nKey\n\n('CPUS' column):\n  A = # cores Allocated\n  I = # cores Idle\n  O = # cores not 'Idle' or 'Allocated'\n  T = Total # of cores\n\n('MEMORY'):\n  MEMORY     = Total Memory on Node\n  ALLOCMEM:  = Memory already requested by job(s) (MB)\n  FREEMEMORY = Memory not reserved or requested on node (MB)\n\n\nNODELIST   PARTITION    STATE        CPUS   S:C:T      MEMORY     ALLOCMEM   FREEMEMORY   CPUS(A/I/O/T)   FEATURES             REASON\nb3-18      epyc*        mixed        192    1:96:2     514800     139072     375728       24/168/0/192    ZEN5                 none\nb3-19      epyc*        idle         192    1:96:2     514800     0          514800       0/192/0/192     ZEN5                 none\nb3-6       gpu          idle         64     2:16:2     63000      0          63000        0/64/0/64       GPU,A100,ZEN2        none\n\nList of QOS Partitions and allowed resources\n\n** You do not need to specify QOS when running, these are set automatically based on the PARTITION\n\nPARTITION            QOS                  MAX-TIME             MAX-SUBMIT      RESOURCE LIMIT\n------------------ | ------------------ | ------------------ | ------------- | ------------------------ |\nepyc                 epyc_qos             3-00:00:00               2000        cpu=384,mem=1T,node=2\ngpu                  gpu_qos              3-00:00:00               100         cpu=126,mem=128G,node=2",
+    "text": "All HPC are slightly different and it is important to understand the specific system you are using.\n\n\n\n\nHPC system available to big data masters students:\nhost\ngomphus-login.bios.cf.ac.uk\nUser name university username Password SSO Password Port 22\nWe suggest you use (MobaXterm)[https://mobaxterm.mobatek.net/] (PC) and terminal SSH (Mac) to access the server and MobaXtrem and (cyberduck)[https://cyberduck.io/] or (filezilla)[https://filezilla-project.org/] to allow secure file transfer (sftp) between server and local computer resources.\n\n\n\n\nLinux ln command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is ln -s [target location] [shortcut]. I recommend you create the following symlinks at your root position. In this example your home cluster is ‘hawker’ - you will need to adadpt this is you have been assigned a differnent home cluster.\nln -s /mnt/clusters/hawker/data/classdata classdata\n\nln -s /mnt/clusters/hawker/data/${USER} mydata\n\n\nYou should now see two sym links at you root classdata and mydata that will allow you to address these locations using:\n~/classdata/\n~/mydata/\n\n\n\n\n\n\nReview what ‘storage’ resources are available to you.\nquota -us [username]\n\nThis should display the following information:\nDisk quotas for user smbpk (uid 31961):\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nFilesystem\nspace\nquota\nlimit\ngrac\nfiles\nquota\nlimit\ngrace\n\n\n\n\n/dev/mapper/cl-root\n32K\n5120M\n7168M\n\n13\n0\n0\n\n\n\n192.168.2.41:/mnt/data/clusters/anax\n4K\n1978G\n2078G\n\n6\n0\n0\n\n\n\n\n\nCheck your personal disc usage in mydata (du is the disc utility -h = human readable, -s = summarise )\ndu -sh ~/mydata/\n\n\n\n\nThe head node on gomphus is a 16 cpu / 32 Gb RAM server…..but it provides access to a serise of servers.\nThe head node has a specific script that displays the resources available to you. Run the command:\ngomphus.node_availability.sh\nThis should display the following information:\n\nKey\n\n('CPUS' column):\n  A = # cores Allocated\n  I = # cores Idle\n  O = # cores not 'Idle' or 'Allocated'\n  T = Total # of cores\n\n('MEMORY'):\n  MEMORY     = Total Memory on Node\n  ALLOCMEM:  = Memory already requested by job(s) (MB)\n  FREEMEMORY = Memory not reserved or requested on node (MB)\n\n\nNODELIST   PARTITION    STATE        CPUS   S:C:T      MEMORY     ALLOCMEM   FREEMEMORY   CPUS(A/I/O/T)   FEATURES             REASON\nb3-18      epyc*        mixed        192    1:96:2     514800     139072     375728       24/168/0/192    ZEN5                 none\nb3-19      epyc*        idle         192    1:96:2     514800     0          514800       0/192/0/192     ZEN5                 none\nb3-6       gpu          idle         64     2:16:2     63000      0          63000        0/64/0/64       GPU,A100,ZEN2        none\n\nList of QOS Partitions and allowed resources\n\n** You do not need to specify QOS when running, these are set automatically based on the PARTITION\n\nPARTITION            QOS                  MAX-TIME             MAX-SUBMIT      RESOURCE LIMIT\n------------------ | ------------------ | ------------------ | ------------- | ------------------------ |\nepyc                 epyc_qos             3-00:00:00               2000        cpu=384,mem=1T,node=2\ngpu                  gpu_qos              3-00:00:00               100         cpu=126,mem=128G,node=2",
     "crumbs": [
       "Session 1. Linux: The basics",
       "Extension Gomphus Slurm HPC"
@@ -924,7 +1012,7 @@
     "href": "1.5_Extension_Gomphus_Slurm_HPC.html#house-keeping",
     "title": "Extension Gomphus Slurm HPC",
     "section": "",
-    "text": "HPC system available to big data masters students:\nhost\ngomphus-login.bios.cf.ac.uk\nUser name university username Password SSO Password Port 22\nWe suggest you use (MobaXterm)[https://mobaxterm.mobatek.net/] (PC) and terminal SSH (Mac) to access the server and MobaXtrem and (cyberduck)[https://cyberduck.io/] or (filezilla)[https://filezilla-project.org/] to allow secure file transfer (sftp) between server and local computer resources.\n\n\n\n\nLinux ln command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is ln -s [target location] [shortcut]. I recommend you create the following symlinks at your root position.\nln -s /mnt/clusters/sponsa/data/classdata classdata\n\nln -s /mnt/clusters/sponsa/data/${USER} mydata\n\n\nYou should now see two sym links at you root classdata and mydata that will allow you to address these locations using:\n~/classdata/\n~/mydata/",
+    "text": "HPC system available to big data masters students:\nhost\ngomphus-login.bios.cf.ac.uk\nUser name university username Password SSO Password Port 22\nWe suggest you use (MobaXterm)[https://mobaxterm.mobatek.net/] (PC) and terminal SSH (Mac) to access the server and MobaXtrem and (cyberduck)[https://cyberduck.io/] or (filezilla)[https://filezilla-project.org/] to allow secure file transfer (sftp) between server and local computer resources.\n\n\n\n\nLinux ln command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is ln -s [target location] [shortcut]. I recommend you create the following symlinks at your root position. In this example your home cluster is ‘hawker’ - you will need to adadpt this is you have been assigned a differnent home cluster.\nln -s /mnt/clusters/hawker/data/classdata classdata\n\nln -s /mnt/clusters/hawker/data/${USER} mydata\n\n\nYou should now see two sym links at you root classdata and mydata that will allow you to address these locations using:\n~/classdata/\n~/mydata/",
     "crumbs": [
       "Session 1. Linux: The basics",
       "Extension Gomphus Slurm HPC"

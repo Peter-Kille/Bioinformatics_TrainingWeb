@@ -394,7 +394,7 @@ background: darkred;
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./6.2_Stats_in_Qiime2.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">performing PERMANOVA in Qiime2</span></a>
+ <span class="menu-text">Qiime2 Stats</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -489,10 +489,10 @@ background: darkred;
 <div id="hello" class="greeting message" style="color: red;">
 <section id="create-symlinks-to-classdata-and-my-data" class="level3">
 <h3 class="anchored" data-anchor-id="create-symlinks-to-classdata-and-my-data">create ‘symlinks’ to classdata and my data</h3>
-<p>Linux <code>ln</code> command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is <code>ln -s [target location] [shortcut]</code>. I recommend you create the following symlinks at your root position.</p>
-<pre><code>ln -s /mnt/clusters/sponsa/data/classdata classdata
+<p>Linux <code>ln</code> command allows you to create a symbolic link (also symlink or soft link) to a file or directory (called the “target”) by specifying a path thereto. The format is <code>ln -s [target location] [shortcut]</code>. I recommend you create the following symlinks at your root position. In this example your home cluster is ‘hawker’ - you will need to adadpt this is you have been assigned a differnent home cluster.</p>
+<pre><code>ln -s /mnt/clusters/hawker/data/classdata classdata
 
-ln -s /mnt/clusters/sponsa/data/${USER} mydata</code></pre>
+ln -s /mnt/clusters/hawker/data/${USER} mydata</code></pre>
 </section>
 </div>
 <p>You should now see two sym links at you root <code>classdata</code> and <code>mydata</code> that will allow you to address these locations using:</p>
