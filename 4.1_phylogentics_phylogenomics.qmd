@@ -13,11 +13,23 @@ affiliation: "Cardiff University"
 knitr::opts_chunk$set(eval = FALSE)
 ```
 
+# Interactive Learning Resource
+
+[Interactive Tutorial: Building Phylogenetic Trees](https://peter-kille.github.io/Bioinformatics_TrainingWeb/page1-building-trees.html "Interactive Tutorial: Building Phylogenetic Trees")
+
+[Interactive Tutorial: Phylogenetics to Phylogenomics Trees](https://peter-kille.github.io/Bioinformatics_TrainingWeb/page2-genes-to-genomes.html "Interactive Tutorial: Phylogenetics to Phylogenomics")
+
+[Interactive Tutorial: Phylogenetic and Phylogenomic Bioinformatic Workflows Trees](https://peter-kille.github.io/Bioinformatics_TrainingWeb/page3-workflows.html "Interactive Tutorial: Phylogenetic and Phylogenomic Bioinformatic Workflows")
+
+::: {.callout-note collapse="true"}
+# Old Phylogenetics Lecture
+
 <iframe data-external="1" src="https://cardiff.cloud.panopto.eu/Panopto/Pages/Embed.aspx?id=7b3683de-6592-432c-a73d-b0a500976b8a&amp;autoplay=false&amp;offerviewer=true&amp;showtitle=true&amp;showbrand=true&amp;captions=false&amp;interactivity=all" height="405" width="720" style="border: 1px solid #464646;" allowfullscreen allow="autoplay" aria-label="Panopto Embedded Video Player">
 
 </iframe>
 
 [Online Phylogenetic Lecture](https://goo.gl/BMzU8p)
+:::
 
 # Constructing and interpreting phylogenies
 

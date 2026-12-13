@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phylogenetics workflows: from sequence files to a tree</title>
+<style>
+:root{
+  --bg:#f5f4f1; --card:#fff; --soft:#f7f7f5; --ink:#222; --muted:#5c5c5c; --line:#d8d6cf;
+  --accent:#8b0000; --accent-soft:#f6e3e3; --good:#1b6239; --good-bg:#d7efdf; --bad:#8f1d10; --bad-bg:#f8d9d4;
+  --warn-bg:#fff1b0; --warn-ink:#665000;
+  --bA:#2e8b57; --bC:#2f6fd0; --bG:#c98a00; --bT:#c8413c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header.banner{background:var(--accent);color:#fff;padding:28px 20px 22px}
+header.banner .inner,main,nav.parts .inner{max-width:900px;margin:0 auto}
+header.banner h1{margin:0 0 4px;font-size:30px;line-height:1.2}
+header.banner p{margin:0;opacity:.9}
+nav.parts{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.parts .inner{display:flex;gap:4px;flex-wrap:wrap;padding:6px 16px}
+nav.parts a{color:var(--accent);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px}
+nav.parts a:hover,nav.parts a:focus{background:var(--accent-soft)}
+nav.parts a.home{background:var(--accent);color:#fff;font-weight:600}
+nav.parts a.home:hover,nav.parts a.home:focus{background:#6d0000}
+main{padding:10px 16px 60px}
+h2{font-size:24px;margin:44px 0 6px;color:var(--accent)}
+h2 .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:0 8px;margin-right:8px;font-size:18px}
+.scene{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0}
+.scene h3{margin:0 0 6px;font-size:19px}
+.scene p{margin:8px 0}
+.takeaway{background:var(--good-bg);color:var(--good);border-radius:8px;padding:8px 12px;margin-top:12px;font-weight:600}
+.takeaway::before{content:"Key idea: ";font-weight:700}
+.note{background:var(--soft);border-left:4px solid var(--line);padding:8px 12px;border-radius:4px;color:var(--muted);font-size:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button{font:inherit;font-size:14px;background:#fff;border:1px solid #aaa;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--accent)}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+label.inline{display:inline-flex;gap:8px;align-items:center;font-size:14px}
+input[type=range]{accent-color:var(--accent)}
+svg{display:block;max-width:100%;height:auto;font-family:inherit}
+.branch{fill:none;stroke:#444;stroke-width:2.5}
+.branch.hi{stroke:var(--accent);stroke-width:4}
+.branch.dim{stroke:#bbb}
+.branch.wrong{stroke:var(--bad);stroke-width:3.5}
+.leaf{font-weight:700;font-size:16px}
+.node-dot{fill:#444}
+.node-hit{fill:#fff;stroke:var(--accent);stroke-width:2.5;cursor:pointer}
+.node-hit:hover,.node-hit:focus{fill:var(--accent-soft)}
+.nodelabel{font-size:13px;fill:var(--accent);font-weight:700}
+.edge-hit{stroke:transparent;stroke-width:16;cursor:pointer}
+.edge-hit:hover+.branch,.edge-hit:focus+.branch{stroke:var(--accent)}
+.feedback{min-height:1.6em;font-weight:600;margin-top:6px}
+.feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft)}
+.panel h4{margin:0 0 4px;font-size:14px;color:var(--muted);font-weight:600}
+/* alignment */
+.aln{font-family:Consolas,"Courier New",monospace;font-size:15px;border-collapse:collapse;margin:6px 0;overflow-x:auto;display:block}
+.aln td,.aln th{padding:0;width:20px;min-width:20px;height:24px;text-align:center}
+.aln th.name,.aln td.name{width:auto;padding-right:10px;text-align:left;font-family:system-ui,sans-serif;font-weight:700;white-space:nowrap}
+.aln th{font-size:10px;color:var(--muted);font-weight:400}
+.aln td.b{color:#fff;font-weight:700;border:1px solid #fff}
+.aln td.bA{background:var(--bA)} .aln td.bC{background:var(--bC)} .aln td.bG{background:var(--bG)} .aln td.bT{background:var(--bT)}
+.aln td.fade{opacity:.25}
+.aln th.col{cursor:pointer;border-radius:3px}
+.aln th.col:hover,.aln th.col.sel{background:#ffd977;color:#000}
+.aln th.col.inf{color:var(--accent);font-weight:700}
+.aln td.ring{box-shadow:inset 0 0 0 3px #000}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{border:2px solid #888;border-radius:999px;padding:4px 12px;background:#fff;font-weight:700;cursor:pointer;font-family:Consolas,monospace}
+.chip.sel{border-color:var(--accent);background:var(--accent-soft)}
+table.data{border-collapse:collapse;font-size:14px;margin:8px 0}
+table.data th,table.data td{border-bottom:1px solid var(--line);padding:4px 10px;text-align:right}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data tr.best td{background:var(--good-bg);font-weight:700}
+table.strains td,table.strains th{text-align:left}
+.mono{font-family:Consolas,"Courier New",monospace}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.ticker{font-size:13px;color:var(--muted);height:120px;overflow:auto;font-family:Consolas,monospace;background:var(--soft);border-radius:6px;padding:6px 8px}
+.info{min-height:64px}
+.quiz .q{border-top:1px solid var(--line);padding:12px 0}
+.quiz .q:first-child{border-top:0}
+.quiz .opts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.quiz .opts button{text-align:left}
+.quiz .opts button.right{background:var(--good-bg);border-color:var(--good)}
+.quiz .opts button.wrongpick{background:var(--bad-bg);border-color:var(--bad)}
+.quiz .why{font-size:14px;margin-top:6px}
+.score{font-weight:700;font-size:18px}
+footer{max-width:900px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+.sr{position:absolute;left:-9999px}
+.scene > svg{max-width:560px;margin:0 auto}
+#d1grid{max-width:240px;margin:0 auto}
+#d1stats span{display:inline-block;margin-right:18px}
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
+.card{border:2px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font:inherit;font-size:14px}
+.card b{display:block;font-size:15px;margin-bottom:2px}
+.card.on{border-color:var(--accent);background:var(--accent-soft)}
+.card.rec{border-color:var(--good);background:var(--good-bg)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.steps button{border-radius:999px;font-size:13px}
+.steps button.done{background:var(--good-bg);border-color:var(--good)}
+pre.cmd{background:#1f2328;color:#e6edf3;padding:10px 12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.45;margin:8px 0;white-space:pre-wrap}
+pre.cmd .c{color:#8b949e}
+.io{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.io .f{border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:4px 8px;font-family:Consolas,monospace;font-size:13px}
+.io .t{background:var(--accent);color:#fff;border-radius:6px;padding:4px 10px;font-weight:700;font-size:13px}
+.io .arr{color:var(--muted)}
+.flag{display:inline-block;background:var(--warn-bg);color:var(--warn-ink);border-radius:4px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:6px}
+.meter{height:12px;border-radius:6px;background:linear-gradient(90deg,#e8e5dd,var(--accent));position:relative;margin:4px 0 2px}
+.meter i{position:absolute;top:-4px;width:4px;height:20px;background:#000;border-radius:2px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.gene-chip{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:Consolas,monospace;font-size:13px;background:var(--soft)}
+</style>
+</head>
+<body>
+<header class="banner"><div class="inner">
+  <p>Phylogenetics interactive · Page 3 of 3</p>
+  <h1>Workflows: from sequence files to a tree</h1>
+  <p>The commands for single-gene, core-genome and SNP phylogenies, step by step.</p>
+</div></header>
+<nav class="parts" aria-label="Sections"><div class="inner">
+  <a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html" class="home">↩ Practical 4.1</a><a href="page1-building-trees.html">← Page 1</a><a href="page2-genes-to-genomes.html">← Page 2</a><a href="#overview">Overview</a><a href="#f">Step through</a><a href="#quiz">Quiz</a>
+</div></nav>
+<main>
+<section id="overview" class="scene">
+  <h3>The same plan, three ways</h3>
+  <p><a href="page1-building-trees.html">Page 1</a> explained what happens inside each step, and <a href="page2-genes-to-genomes.html">Page 2</a> explained which data to use. This page puts it into practice with the commands from practical 4.1. Whatever the data, the plan is the same; only the first step really changes.</p>
+  <table class="data strains" style="width:100%" aria-label="Workflow overview">
+    <tr><th>Stage</th><th>Single gene (e.g. 16S)</th><th>Core genome</th><th>Whole-genome SNPs</th></tr>
+    <tr><td><b>1. Get the sequences</b></td><td>grep + bedtools getfasta</td><td>Prokka → Panaroo</td><td>fastp → snippy</td></tr>
+    <tr><td><b>2. Align</b></td><td>MAFFT</td><td>Panaroo (MAFFT inside)</td><td>snippy-core → snp-sites</td></tr>
+    <tr><td><b>3. Choose a model</b></td><td>ModelTest-NG</td><td>ModelTest-NG</td><td>ModelTest-NG</td></tr>
+    <tr><td><b>4. Build the tree</b></td><td>RAxML-NG</td><td>RAxML-NG</td><td>RAxML-NG</td></tr>
+    <tr><td><b>5. View</b></td><td>FigTree</td><td>FigTree</td><td>FigTree</td></tr>
+  </table>
+  <p class="note">Keep files organised: make a directory for each analysis and run each tool from inside it. Write down every command you run; you will need it for your methods section.</p>
+</section>
+<section class="scene" id="f">
+  <h3>Step through a workflow</h3>
+  <p>All three approaches follow the same overall plan: <b>get the sequences → align → choose a model → build the tree → view it</b>. Choose a workflow, then step through it. Commands match practical 4.1; text in [square brackets] is for you to fill in.</p>
+  <div class="tabs" role="group" aria-label="Workflow"><button data-w="single" class="on">Single gene (e.g. 16S)</button><button data-w="pan">Core genome (pan-genome)</button><button data-w="snp">Whole-genome SNPs</button></div>
+  <div class="steps" id="fsteps" role="group" aria-label="Workflow steps"></div>
+  <div class="panel" id="fpanel" aria-live="polite"></div>
+  <div class="controls"><button id="fprev">← Previous step</button><button class="primary" id="fnext">Next step →</button></div>
+  <div class="panel" style="margin-top:12px"><h4>Spot the mistake</h4><div id="fquiz"></div></div>
+  <div class="takeaway">Whatever the data, the four steps are the same: extract, align, choose a model, build the tree. Only the first step changes between approaches.</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<h2 id="quiz"><span class="tag">?</span>Check what you remember</h2>
+<section class="scene quiz">
+  <p>Try these from memory, without scrolling back. It's fine to get one wrong: you'll see why.</p>
+  <div id="quizbox"></div>
+  <p class="score" id="quizscore" aria-live="polite"></p>
+</section>
+<section class="scene">
+  <h3>Well done</h3>
+  <p>You've covered building, rooting, testing and modelling trees (<a href="page1-building-trees.html">Page 1</a>), choosing which data to compare (<a href="page2-genes-to-genomes.html">Page 2</a>) and the workflows to run (this page). Now try it on your own genomes in <a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html">practical 4.1</a>.</p>
+  <p><a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html" class="home" style="display:inline-block;background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600">↩ Back to practical 4.1</a></p>
+</section>
+</main>
+<footer>Phylogenetics interactive, Page 3 of 3. Prepared for the Cardiff University phylogenetics practical. <a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html">Return to practical 4.1: Phylogenetics and Phylogenomics</a>.</footer>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+/* ================= F ================= */
+(function(){
+  const W={
+    single:{steps:[
+      {n:"Find the gene",tool:"grep",in:"genome annotation (.gff)",out:"one-line .gff for the gene",cmd:'grep "product=16S ribosomal RNA" [gff annotation file] > [subset_16S.gff]\n<span class="c"># bacteria often have several 16S copies: keep just the first</span>\nhead -n 1 [subset_16S.gff] > [subset_first_16S.gff]',tip:"For animals use the cox1 gene (ID=gene_cox1); for SARS-CoV-2 a structural gene such as Spike."},
+      {n:"Extract the sequence",tool:"bedtools getfasta",in:"genome (.fasta) + gene location (.gff)",out:"gene sequence (.fasta)",cmd:"bedtools getfasta -fi [input fasta file] -bed [subset_first_16S.gff] -s > [output 16S file.fasta]",tip:"The <b>-s</b> flag respects the strand, so genes on the reverse strand come out the right way round. Without it, some sequences will be reverse complements and won't align."},
+      {n:"Combine samples",tool:"cat",in:"one .fasta per sample + outgroup",out:"multi-FASTA",cmd:"cat [*.fasta] > [output multifasta file]",tip:"Include an outgroup sequence (download from NCBI GenBank or ENA if needed). Check every header is unique and meaningful."},
+      {n:"Align",tool:"MAFFT",in:"multi-FASTA",out:"alignment",cmd:"module load MAFFT/7.526-GCC-14.3.0-with-extensions\nmafft [input multifasta] > [output alignment multifasta]",tip:"Always look at your alignment (for example in AliView or Jalview). Trim ragged ends so every sequence covers the same region."},
+      {n:"Choose a model",tool:"ModelTest-NG",in:"alignment",out:"best model by AIC / BIC",cmd:"module load ModelTest-NG/0.2.0-dev_20220721-GCC-13.3.0\nmodeltest-ng -i [alignment] -d nt -p [threads] -o [prefix]",tip:"Results go to [prefix].out. Read the best model under BIC or AIC (for example HKY+G4) and pass it to RAxML-NG with --model."},
+      {n:"Build the tree",tool:"RAxML-NG",in:"alignment + model",out:"best tree with bootstrap support",cmd:"module load RAxML-NG/2.0.2-GCC-14.3.0\nraxml-ng --all --msa [input alignment] --model [best model, e.g. GTR] --bs-trees [e.g. 100] --prefix [prefix] --threads [threads]",tip:"--all finds the maximum-likelihood tree, runs the bootstraps and writes the support values onto the tree (.support file)."},
+      {n:"View the tree",tool:"FigTree",in:"tree (.support)",out:"figure",cmd:"module load FigTree/1.5.0-beta1\nfigtree",tip:"Root on your outgroup, show the bootstrap values as node labels, and add a scale bar."}],
+      quiz:{q:"A student's 16S alignment has one sequence that disagrees with the others at almost every column, although it is the same length. What most likely went wrong?",o:[["It was extracted from the wrong strand (bedtools run without -s)",1,"Right. A reverse complement won't line up with the others."],["The model was wrong",0,"The model comes later; this is an alignment problem."],["Too few bootstrap replicates",0,"Bootstrapping can't affect the alignment."]]}},
+    pan:{steps:[
+      {n:"Annotate genomes",tool:"Prokka",in:"assembled genomes (.fasta)",out:"annotations (.gff)",cmd:"prokka --outdir [output directory] --prefix [sample name] [assembly.fasta]",tip:"Re-annotate any downloaded reference or outgroup genome with Prokka too: Panaroo is particular about the .gff format."},
+      {n:"Build the pan-genome",tool:"Panaroo",in:"all .gff files",out:"core_gene_alignment.aln + summary_statistics.txt",cmd:"module load panaroo/1.6.0-foss-2024a\npanaroo -i *gff -o [output directory] -t [cpus] --clean-mode sensitive -a core --aligner mafft --remove-invalid-genes",tip:"Panaroo clusters genes into families, finds the core genes, aligns each one with MAFFT and joins them into one long alignment."},
+      {n:"Check the core",tool:"summary_statistics.txt",in:"Panaroo output",out:"core and accessory counts",cmd:"cat [output directory]/summary_statistics.txt",tip:"If the core is tiny, your outgroup is probably too distant (E4)."},
+      {n:"Choose a model",tool:"ModelTest-NG",in:"core_gene_alignment.aln",out:"best model",cmd:"module load ModelTest-NG/0.2.0-dev_20220721-GCC-13.3.0\nmodeltest-ng -i [core_gene_alignment.aln] -d nt -p [threads] -o [prefix]",tip:"Large core alignments can take a while: use several threads."},
+      {n:"Build the tree",tool:"RAxML-NG",in:"core alignment + model",out:"tree with support",cmd:"raxml-ng --all --msa [core_gene_alignment.aln] --model [best model] --bs-trees 1000 --prefix [prefix] --threads [threads]",tip:"Practical 4.1 asks for 1000 bootstraps here."},
+      {n:"View the tree",tool:"FigTree",in:"tree (.support)",out:"figure",cmd:"figtree",tip:"Root on the outgroup. Without it, think about which strain would wrongly appear as the outgroup (lecture: rooting core-genome trees)."}],
+      quiz:{q:"After adding a very distant outgroup, Panaroo reports only 40 core genes instead of 3,000. Why?",o:[["The outgroup shares few genes with the ingroup, so the core shrinks",1,"Correct. Choose a closer relative as the outgroup."],["MAFFT failed to align the genes",0,"The core count is decided before alignment."],["Prokka annotation always loses genes",0,"Annotation isn't the cause here."]]}},
+    snp:{steps:[
+      {n:"Check and trim reads",tool:"fastp / FastQC",in:"raw reads (.fastq.gz)",out:"trimmed reads",cmd:"<span class=\"c\"># as in the earlier quality-control session</span>\nfastqc [reads]\nfastp -i [R1] -I [R2] -o [trimmed R1] -O [trimmed R2]",tip:"SNP calling is sensitive to sequencing errors, so start from clean reads."},
+      {n:"Map and call SNPs",tool:"snippy",in:"trimmed reads + reference (.fasta)",out:"one folder of SNPs per sample",cmd:"module load snippy/4.6.0-conda\nsnippy -outdir [snippy output directory/sampleID] -ref [reference fasta] -R1 [trimmed R1] -R2 [trimmed R2] --prefix [prefix] --force",tip:"Write a loop to run this for every sample, including the characterised reference datasets."},
+      {n:"Combine samples",tool:"snippy-core",in:"all snippy folders",out:"whole-genome alignment (.full.aln)",cmd:"snippy-core -ref [same reference] -prefix [prefix for snp output] [snippy output directory]/*",tip:"Every sample must have been run against the same reference."},
+      {n:"Keep only SNP columns",tool:"snp-sites",in:".full.aln",out:"SNP alignment",cmd:"module load snp-sites/2.5.1-GCCcore-13.3.0\nsnp-sites -cb -o [alignment file name] [prefix for snp output].full.aln",tip:"Identical columns are removed, leaving a much shorter alignment."},
+      {n:"Choose a model",tool:"ModelTest-NG",in:"SNP alignment",out:"best model",cmd:"module load ModelTest-NG/0.2.0-dev_20220721-GCC-13.3.0\nmodeltest-ng -i [SNP alignment] -d nt -p [threads] -o [prefix]",tip:"Because constant sites were removed, RAxML-NG can correct for this with an ascertainment-bias option (for example --model GTR+ASC_LEWIS)."},
+      {n:"Build the tree",tool:"RAxML-NG",in:"SNP alignment + model",out:"tree with support",cmd:"raxml-ng --all --msa [SNP alignment] --model [best model] --bs-trees [e.g. 100] --prefix [prefix] --threads [threads]",tip:"Branch lengths now reflect SNPs, not whole-genome change."},
+      {n:"View the tree",tool:"FigTree",in:"tree (.support)",out:"figure",cmd:"figtree",tip:"Root on the reference or a known outgroup."}],
+      quiz:{q:"Why doesn't a SNP phylogeny need assembled genomes?",o:[["Reads are mapped straight onto a complete reference genome",1,"Right. The reference provides the frame, so assembly is skipped."],["SNPs are called from the 16S gene only",0,"SNPs are called across the whole genome."],["RAxML-NG assembles the reads itself",0,"RAxML-NG only builds trees from alignments."]]}}};
+  let wf="single",i=0;
+  function render(){const w=W[wf],s=w.steps[i];
+    const st=$("#fsteps");clear(st);w.steps.forEach((x,k)=>{const b=document.createElement("button");b.textContent=`${k+1}. ${x.n}`;b.className=k===i?"on":k<i?"done":"";b.addEventListener("click",()=>{i=k;render();});st.appendChild(b);});
+    $("#fpanel").innerHTML=`<h4>Step ${i+1} of ${w.steps.length}: ${s.n}${s.flag?'<span class="flag">extra step</span>':""}</h4>
+      <div class="io"><span class="f">${s.in}</span><span class="arr">→</span><span class="t">${s.tool}</span><span class="arr">→</span><span class="f">${s.out}</span></div>
+      <pre class="cmd">${s.cmd}</pre><p style="margin:4px 0">${s.tip}</p>`;
+    $("#fprev").disabled=i===0;$("#fnext").disabled=i===w.steps.length-1;
+    document.querySelectorAll("#f [data-w]").forEach(b=>b.classList.toggle("on",b.dataset.w===wf));}
+  function quiz(){const q=W[wf].quiz,box=$("#fquiz");box.innerHTML=`<p style="margin:4px 0"><b>${q.q}</b></p>`;const opts=document.createElement("div");opts.className="opts";opts.style.cssText="display:flex;flex-direction:column;gap:6px";const why=document.createElement("div");why.className="feedback";
+    q.o.forEach(([t,ok,fb])=>{const b=document.createElement("button");b.textContent=t;b.style.textAlign="left";b.addEventListener("click",()=>{why.className="feedback "+(ok?"good":"bad");why.textContent=fb;});opts.appendChild(b);});box.appendChild(opts);box.appendChild(why);}
+  document.querySelectorAll("#f [data-w]").forEach(b=>b.addEventListener("click",()=>{wf=b.dataset.w;i=0;render();quiz();}));
+  $("#fprev").addEventListener("click",()=>{if(i>0){i--;render();}});$("#fnext").addEventListener("click",()=>{if(i<W[wf].steps.length-1){i++;render();}});
+  render();quiz();
+})();
+
+/* ================= QUIZ ================= */
+(function(){
+  const Q=[
+    {q:"Put these in the right order: build tree, align, extract sequences, choose model.",o:[["Extract → align → choose model → build tree",1,"Correct: the general workflow."],["Align → extract → build tree → choose model",0,"You can only align what you have extracted, and the model is needed to build the tree."],["Extract → choose model → align → build tree",0,"Models are tested on an alignment."]]},
+    {q:"Why must every sequence be in the same orientation before alignment?",o:[["A reverse-complemented sequence won't line up with the others",1,"Right. Use bedtools -s or check orientation."],["MAFFT only reads forward strands",0,"MAFFT reads whatever you give it, which is the problem."],["Orientation only matters for RNA",0,"It matters for all DNA alignments."]]},
+    {q:"Which tool in the pan-genome workflow produces the core gene alignment?",o:[["Panaroo",1,"Right. It clusters, aligns and concatenates the core genes (core_gene_alignment.aln)."],["Prokka",0,"Prokka annotates genomes; it doesn't compare them."],["FigTree",0,"FigTree only views trees."]]},
+    {q:"What does snp-sites do in the SNP workflow?",o:[["Removes identical columns, keeping only the variable (SNP) positions",1,"Correct. The alignment becomes much shorter."],["Maps reads to the reference",0,"That is snippy."],["Builds the tree",0,"That is RAxML-NG."]]},
+    {q:"ModelTest-NG reports HKY+G4 as the best model by BIC. What do you do with it?",o:[["Pass it to RAxML-NG with --model HKY+G4",1,"Right. The tree is then built under the best-fitting model."],["Use it to re-align the sequences",0,"Models are for tree building, not alignment."],["Ignore it and always use the most complex model",0,"The most complex model isn't automatically best (Page 1, D3)."]]},
+    {q:"Which RAxML-NG output file holds the best tree with bootstrap values on it?",o:[["The .support file",1,"Correct. Rename it (e.g. to .nwk) and open it in FigTree."],["The .log file",0,"The log records the run, not the tree."],["The .rba file",0,"That is a binary checkpoint of the alignment."]]},
+    {q:"Why should a downloaded reference genome be re-annotated with Prokka before running Panaroo?",o:[["Panaroo expects Prokka-style .gff files, so mixed formats can cause errors",1,"Right. Consistent annotation avoids problems."],["Prokka makes the genome smaller",0,"Annotation doesn't change the genome sequence."],["Panaroo can't read FASTA files",0,"The issue is the annotation format, not FASTA."]]}];
+  const box=$("#quizbox");let answered=0,score=0;
+  Q.forEach((it,qi)=>{const d=document.createElement("div");d.className="q";d.innerHTML=`<b>${qi+1}. ${it.q}</b>`;const opts=document.createElement("div");opts.className="opts";const why=document.createElement("div");why.className="why";why.setAttribute("aria-live","polite");
+    it.o.forEach(([t,ok,fb])=>{const b=document.createElement("button");b.textContent=t;b.addEventListener("click",()=>{if(d.dataset.done)return;d.dataset.done=1;answered++;if(ok)score++;
+      [...opts.children].forEach((x,k)=>{x.disabled=true;if(it.o[k][1])x.classList.add("right");});if(!ok)b.classList.add("wrongpick");b.disabled=false;
+      why.textContent=fb;why.style.color=ok?"var(--good)":"var(--bad)";$("#quizscore").textContent=`Score: ${score} / ${answered}`+(answered===Q.length?(score>=6?" · Excellent. You're ready for the practical.":" · Review the steps for any you missed."):"");});opts.appendChild(b);});
+    d.appendChild(opts);d.appendChild(why);box.appendChild(d);});
+})();
+</script>
+</body>
+</html>

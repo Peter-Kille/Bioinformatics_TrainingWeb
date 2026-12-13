@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From genes to genomes: choosing data and running the workflow</title>
+<style>
+:root{
+  --bg:#f5f4f1; --card:#fff; --soft:#f7f7f5; --ink:#222; --muted:#5c5c5c; --line:#d8d6cf;
+  --accent:#8b0000; --accent-soft:#f6e3e3; --good:#1b6239; --good-bg:#d7efdf; --bad:#8f1d10; --bad-bg:#f8d9d4;
+  --warn-bg:#fff1b0; --warn-ink:#665000;
+  --bA:#2e8b57; --bC:#2f6fd0; --bG:#c98a00; --bT:#c8413c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header.banner{background:var(--accent);color:#fff;padding:28px 20px 22px}
+header.banner .inner,main,nav.parts .inner{max-width:900px;margin:0 auto}
+header.banner h1{margin:0 0 4px;font-size:30px;line-height:1.2}
+header.banner p{margin:0;opacity:.9}
+nav.parts{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.parts .inner{display:flex;gap:4px;flex-wrap:wrap;padding:6px 16px}
+nav.parts a{color:var(--accent);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px}
+nav.parts a:hover,nav.parts a:focus{background:var(--accent-soft)}
+nav.parts a.home{background:var(--accent);color:#fff;font-weight:600}
+nav.parts a.home:hover,nav.parts a.home:focus{background:#6d0000}
+main{padding:10px 16px 60px}
+h2{font-size:24px;margin:44px 0 6px;color:var(--accent)}
+h2 .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:0 8px;margin-right:8px;font-size:18px}
+.scene{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0}
+.scene h3{margin:0 0 6px;font-size:19px}
+.scene p{margin:8px 0}
+.takeaway{background:var(--good-bg);color:var(--good);border-radius:8px;padding:8px 12px;margin-top:12px;font-weight:600}
+.takeaway::before{content:"Key idea: ";font-weight:700}
+.note{background:var(--soft);border-left:4px solid var(--line);padding:8px 12px;border-radius:4px;color:var(--muted);font-size:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button{font:inherit;font-size:14px;background:#fff;border:1px solid #aaa;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--accent)}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+label.inline{display:inline-flex;gap:8px;align-items:center;font-size:14px}
+input[type=range]{accent-color:var(--accent)}
+svg{display:block;max-width:100%;height:auto;font-family:inherit}
+.branch{fill:none;stroke:#444;stroke-width:2.5}
+.branch.hi{stroke:var(--accent);stroke-width:4}
+.branch.dim{stroke:#bbb}
+.branch.wrong{stroke:var(--bad);stroke-width:3.5}
+.leaf{font-weight:700;font-size:16px}
+.node-dot{fill:#444}
+.node-hit{fill:#fff;stroke:var(--accent);stroke-width:2.5;cursor:pointer}
+.node-hit:hover,.node-hit:focus{fill:var(--accent-soft)}
+.nodelabel{font-size:13px;fill:var(--accent);font-weight:700}
+.edge-hit{stroke:transparent;stroke-width:16;cursor:pointer}
+.edge-hit:hover+.branch,.edge-hit:focus+.branch{stroke:var(--accent)}
+.feedback{min-height:1.6em;font-weight:600;margin-top:6px}
+.feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft)}
+.panel h4{margin:0 0 4px;font-size:14px;color:var(--muted);font-weight:600}
+/* alignment */
+.aln{font-family:Consolas,"Courier New",monospace;font-size:15px;border-collapse:collapse;margin:6px 0;overflow-x:auto;display:block}
+.aln td,.aln th{padding:0;width:20px;min-width:20px;height:24px;text-align:center}
+.aln th.name,.aln td.name{width:auto;padding-right:10px;text-align:left;font-family:system-ui,sans-serif;font-weight:700;white-space:nowrap}
+.aln th{font-size:10px;color:var(--muted);font-weight:400}
+.aln td.b{color:#fff;font-weight:700;border:1px solid #fff}
+.aln td.bA{background:var(--bA)} .aln td.bC{background:var(--bC)} .aln td.bG{background:var(--bG)} .aln td.bT{background:var(--bT)}
+.aln td.fade{opacity:.25}
+.aln th.col{cursor:pointer;border-radius:3px}
+.aln th.col:hover,.aln th.col.sel{background:#ffd977;color:#000}
+.aln th.col.inf{color:var(--accent);font-weight:700}
+.aln td.ring{box-shadow:inset 0 0 0 3px #000}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{border:2px solid #888;border-radius:999px;padding:4px 12px;background:#fff;font-weight:700;cursor:pointer;font-family:Consolas,monospace}
+.chip.sel{border-color:var(--accent);background:var(--accent-soft)}
+table.data{border-collapse:collapse;font-size:14px;margin:8px 0}
+table.data th,table.data td{border-bottom:1px solid var(--line);padding:4px 10px;text-align:right}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data tr.best td{background:var(--good-bg);font-weight:700}
+table.strains td,table.strains th{text-align:left}
+.mono{font-family:Consolas,"Courier New",monospace}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.ticker{font-size:13px;color:var(--muted);height:120px;overflow:auto;font-family:Consolas,monospace;background:var(--soft);border-radius:6px;padding:6px 8px}
+.info{min-height:64px}
+.quiz .q{border-top:1px solid var(--line);padding:12px 0}
+.quiz .q:first-child{border-top:0}
+.quiz .opts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.quiz .opts button{text-align:left}
+.quiz .opts button.right{background:var(--good-bg);border-color:var(--good)}
+.quiz .opts button.wrongpick{background:var(--bad-bg);border-color:var(--bad)}
+.quiz .why{font-size:14px;margin-top:6px}
+.score{font-weight:700;font-size:18px}
+footer{max-width:900px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+.sr{position:absolute;left:-9999px}
+.scene > svg{max-width:560px;margin:0 auto}
+#d1grid{max-width:240px;margin:0 auto}
+#d1stats span{display:inline-block;margin-right:18px}
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0}
+.card{border:2px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font:inherit;font-size:14px}
+.card b{display:block;font-size:15px;margin-bottom:2px}
+.card.on{border-color:var(--accent);background:var(--accent-soft)}
+.card.rec{border-color:var(--good);background:var(--good-bg)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.steps button{border-radius:999px;font-size:13px}
+.steps button.done{background:var(--good-bg);border-color:var(--good)}
+pre.cmd{background:#1f2328;color:#e6edf3;padding:10px 12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.45;margin:8px 0;white-space:pre-wrap}
+pre.cmd .c{color:#8b949e}
+.io{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.io .f{border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:4px 8px;font-family:Consolas,monospace;font-size:13px}
+.io .t{background:var(--accent);color:#fff;border-radius:6px;padding:4px 10px;font-weight:700;font-size:13px}
+.io .arr{color:var(--muted)}
+.flag{display:inline-block;background:var(--warn-bg);color:var(--warn-ink);border-radius:4px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:6px}
+.meter{height:12px;border-radius:6px;background:linear-gradient(90deg,#e8e5dd,var(--accent));position:relative;margin:4px 0 2px}
+.meter i{position:absolute;top:-4px;width:4px;height:20px;background:#000;border-radius:2px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.gene-chip{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin:2px;font-family:Consolas,monospace;font-size:13px;background:var(--soft)}
+</style>
+</head>
+<body>
+<header class="banner"><div class="inner">
+  <p>Phylogenetics interactive · Page 2 of 3</p>
+  <h1>From genes to genomes</h1>
+  <p>Which DNA should you compare: one gene, several genes, the core genome or whole-genome SNPs?</p>
+</div></header>
+<nav class="parts" aria-label="Sections"><div class="inner">
+  <a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html" class="home">↩ Practical 4.1</a><a href="page1-building-trees.html">← Page 1</a><a href="#intro">Start</a><a href="#partE">E. Choosing what to compare</a><a href="#quiz">Quiz</a><a href="page3-workflows.html">Page 3 →</a>
+</div></nav>
+<main>
+
+<section id="intro" class="scene">
+  <h3>How to use this page</h3>
+  <p>On <a href="page1-building-trees.html">Page 1</a> you learned how a tree is built, rooted, tested with bootstrapping and how a model of evolution is chosen. Every one of those steps starts from an alignment. This page is about the decision that comes before the alignment: <b>which DNA do you compare?</b> One gene, a handful of genes, every gene the genomes share, or every single-letter difference across whole genomes? <a href="page3-workflows.html">Page 3</a> then walks through the computer workflows you will run in the practical.</p>
+  <p>We keep the same <i>Pseudomonas</i> strains as Page 1: <b style="color:#7b3fb5">PAO1</b> and <b style="color:#b5408f">PA14</b> (<i>P. aeruginosa</i>), <b style="color:#1f8a8a">Pput</b> (<i>P. putida</i>), <b style="color:#2f62c0">Pflu</b> (<i>P. fluorescens</i>), <b style="color:#c06a1a">Psyr</b> (<i>P. syringae</i>) and the outgroup <b style="color:#666">Ecoli</b> (<i>E. coli</i>). Sequences in the scenes are simulated along their known tree, so you can always check the answer.</p>
+</section>
+
+<!-- ============ PART E ============ -->
+<h2 id="partE"><span class="tag">E</span>Choosing what to compare</h2>
+
+<section class="scene" id="e1">
+  <h3>E1. What makes a good marker?</h3>
+  <p>A phylogenetic marker is a gene (or region) you sequence in every sample. It must be present in all of them, and it must change at the right speed. Use the slider to choose how fast your marker evolves. The alignment (each coloured square is one base) and the tree are recalculated every time.</p>
+  <div class="controls"><label class="inline" for="e1s">Rate of evolution: <b id="e1v"></b></label><input id="e1s" type="range" min="0" max="100" value="45" style="width:260px"><button id="e1again">Simulate again</button></div>
+  <div class="two">
+    <div><svg id="e1aln" viewBox="0 0 420 150" role="img" aria-label="Simulated alignment shown as coloured squares"></svg><p id="e1stats" class="legend"></p></div>
+    <svg id="e1tree" viewBox="0 0 320 220" role="img" aria-label="Tree from the simulated marker"></svg>
+  </div>
+  <div class="feedback" id="e1msg" aria-live="polite"></div>
+  <p class="note">Too slow: the sequences are almost identical, so there is no information and branches collapse into a "comb" (a polytomy). Too fast: sites change so many times that shared changes are overwritten (saturation, Page 1, D1) and the tree becomes random. Ribosomal RNA genes are popular because they contain both very conserved regions (easy to align, universal primers) and variable regions (information).</p>
+  <div class="takeaway">A good marker is present in every sample, conserved enough to align and variable enough to tell samples apart.</div>
+</section>
+
+<section class="scene" id="e2">
+  <h3>E2. Markers for different groups</h3>
+  <p>No single gene works for all of life. Click a group to see the marker its research community uses.</p>
+  <div class="cards" id="e2cards" role="group" aria-label="Groups of organisms"></div>
+  <div class="panel info" id="e2info" aria-live="polite">Choose a group above.</div>
+  <div class="takeaway">Different groups use different markers: 16S rRNA for bacteria and archaea, CoI for animals, ITS for fungi, rbcL for plants and algae, and lineage-specific genes for viruses.</div>
+</section>
+
+<section class="scene" id="e3">
+  <h3>E3. More genes, more signal: MLSA and MLST</h3>
+  <p>One gene gives a limited number of informative sites, so some groups get weak support. Joining (concatenating) several genes end-to-end gives a longer alignment and more evidence. For <i>Pseudomonas</i>, a standard multilocus sequence analysis (MLSA) uses four genes. Tick genes to include them, then run 100 bootstrap replicates and compare support.</p>
+  <div class="controls" id="e3genes"></div>
+  <div class="controls"><button class="primary" id="e3run">Run 100 bootstrap replicates</button><span id="e3len" class="legend"></span></div>
+  <div class="two">
+    <svg id="e3tree" viewBox="0 0 320 230" role="img" aria-label="Tree with bootstrap support"></svg>
+    <div class="panel"><h4>Support for each group</h4><table class="data" id="e3tab"></table></div>
+  </div>
+  <div class="feedback" id="e3msg" aria-live="polite"></div>
+  <div class="panel" style="margin-top:10px"><h4>MLST: typing strains within a species</h4>
+    <p style="margin:4px 0">Multilocus sequence typing (MLST) uses the same idea inside one species, usually with 7 housekeeping genes. Each distinct sequence of a gene gets an allele number, and the combination of 7 numbers is the strain's <b>sequence type (ST)</b>. The <i>P. aeruginosa</i> scheme uses:</p>
+    <div><span class="gene-chip">acsA</span><span class="gene-chip">aroE</span><span class="gene-chip">guaA</span><span class="gene-chip">mutL</span><span class="gene-chip">nuoD</span><span class="gene-chip">ppsA</span><span class="gene-chip">trpE</span></div>
+    <p class="note" style="margin-top:8px">MLST needs the species to be known and a database for it (for example on PubMLST). It is excellent for spotting pathogenic lineages within a species, but it is rarely used for eukaryotes.</p>
+  </div>
+  <div class="takeaway">Concatenating several genes adds signal and raises support. MLSA compares species with a few shared genes; MLST types strains within a species.</div>
+</section>
+
+<section class="scene" id="e4">
+  <h3>E4. Core and accessory genes</h3>
+  <p>With whole genomes we can go further and use every gene the genomes share. Each column below is a gene family; a filled square means that genome has it. Press <b>Sort</b> to group the genes.</p>
+  <div class="controls"><button class="primary" id="e4sort">Sort into core and accessory</button><button id="e4shuffle">Unsort</button><label class="inline"><input type="checkbox" id="e4eco"> include outgroup <i>E. coli</i></label></div>
+  <svg id="e4grid" viewBox="0 0 700 170" role="img" aria-label="Gene presence and absence grid"></svg>
+  <div class="legend"><span><span class="sw" style="background:var(--good)"></span>core (in every genome)</span><span><span class="sw" style="background:var(--bC)"></span>shared by a lineage</span><span><span class="sw" style="background:#c98a00"></span>patchy (often mobile elements)</span><span><span class="sw" style="background:#999"></span>found in one genome only</span></div>
+  <p id="e4stats" aria-live="polite"></p>
+  <div class="two">
+    <svg id="e4curve" viewBox="0 0 340 220" role="img" aria-label="Pan-genome and core-genome curve"></svg>
+    <div class="note">
+      <p style="margin-top:0"><b>Core genome</b>: genes shared by all genomes, mostly essential "housekeeping" functions. Aligned and concatenated, they give thousands of genes of shared signal for a tree.</p>
+      <p><b>Accessory genome</b>: genes in some genomes only, often mobile elements, phages and antibiotic-resistance or virulence genes. They can move between lineages, so they tell a different story from the core tree.</p>
+      <p style="margin-bottom:0"><b>Pan-genome</b>: core plus accessory. If it keeps growing as genomes are added it is <b>open</b> (typical of <i>P. aeruginosa</i>); if it levels off it is <b>closed</b>.</p>
+    </div>
+  </div>
+  <div class="takeaway">Core genes give a large shared alignment for a species-level tree. A distant outgroup shrinks the core, so choose a close relative as the outgroup.</div>
+</section>
+
+<section class="scene" id="e5">
+  <h3>E5. Whole-genome SNPs: telling near-identical strains apart</h3>
+  <p>A hospital finds <i>P. aeruginosa</i> in four patients and in a sink drain. Are they one outbreak? Their 16S rRNA genes are identical, so a single-gene tree can't help. To answer the question we need every single-letter difference (single nucleotide polymorphism, <b>SNP</b>) across the genome. Work through the steps.</p>
+  <div class="steps" id="e5steps" role="group" aria-label="SNP steps"><button data-s="0" class="on">1. Map reads to the reference</button><button data-s="1">2. Call SNPs</button><button data-s="2">3. Keep only SNP columns</button><button data-s="3">4. Build the tree</button><button data-s="4">Compare: 16S tree</button></div>
+  <div id="e5view"></div>
+  <svg id="e5svg" viewBox="0 0 640 230" role="img" aria-label="SNP analysis view"></svg>
+  <div class="feedback" id="e5msg" aria-live="polite"></div>
+  <p class="note">Isolates and SNPs here are invented, inspired by real hospital studies that traced <i>P. aeruginosa</i> from sink drains to patients. Only the variable positions are shown; across the 6.3 million bases of a <i>P. aeruginosa</i> genome, almost every position is identical.</p>
+  <div class="takeaway">SNP trees resolve very close relatives, such as isolates in an outbreak. They need a good reference genome, and they don't need genome assembly.</div>
+</section>
+
+<section class="scene" id="e6">
+  <h3>E6. Match the method to the question</h3>
+  <p>Choose a research question. The method that answers it best lights up green.</p>
+  <div class="cards" id="e6q" role="group" aria-label="Research questions"></div>
+  <table class="data" id="e6tab" aria-label="Comparison of methods" style="width:100%"></table>
+  <div class="feedback" id="e6msg" aria-live="polite"></div>
+  <div class="takeaway">Each step from single gene to SNPs gives finer resolution over a narrower range of relatives. Choose the approach that fits your question.</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<h2 id="quiz"><span class="tag">?</span>Check what you remember</h2>
+<section class="scene quiz">
+  <p>Try these from memory, without scrolling back. It's fine to get one wrong: you'll see why.</p>
+  <div id="quizbox"></div>
+  <p class="score" id="quizscore" aria-live="polite"></p>
+</section>
+<section class="scene">
+  <h3>Next: the workflows</h3>
+  <p>You know which data answers which question. <a href="page3-workflows.html">Page 3</a> takes you step by step through the commands for single-gene, core-genome and SNP trees, as used in practical 4.1.</p>
+</section>
+</main>
+<footer>Phylogenetics interactive, Page 2 of 3. Prepared for the Cardiff University phylogenetics practical. Sequences, gene sets and SNPs on this page are simulated for teaching. <a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html">Return to practical 4.1: Phylogenetics and Phylogenomics</a>.</footer>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const SVGNS="http://www.w3.org/2000/svg";
+const $=s=>document.querySelector(s);
+const REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function el(tag,attrs={},parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function txt(parent,x,y,s,attrs={}){const t=el("text",Object.assign({x,y},attrs),parent);t.textContent=s;return t;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+function tip(e,s){const t=el("title",{},e);t.textContent=s;}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let R=rng(20261212);
+const BCOL={A:"#2e8b57",C:"#2f6fd0",G:"#c98a00",T:"#c8413c"};
+const SCOL={A:"#7b3fb5",B:"#b5408f",C:"#1f8a8a",D:"#2f62c0",E:"#c06a1a",O:"#666"};
+function keyClick(e,fn){e.setAttribute("tabindex","0");e.setAttribute("role","button");e.addEventListener("click",fn);e.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();fn(ev);}});}
+
+/* ---------- the dataset ---------- */
+const ANC="ATGGCTAAACGTCTGACCGAATTC";
+const MUTS={O:[0,5,13,20],X:[3,17],Y1:[8,22],Y2:[1,11],Z:[6,15],A:[10,19],B:[2],C:[9,10],D:[14],E:[4,18,21]};
+const TS={A:"G",G:"A",C:"T",T:"C"};
+function N(id,len,children=[]){return{id,len,children};}
+function fullTree(){return N("root",0,[N("O",4),N("X",2,[N("Y1",2,[N("A",2),N("B",1)]),N("Y2",2,[N("C",2),N("Z",2,[N("D",1),N("E",3)])])])]);}
+function ingroupTree(){const t=fullTree().children[1];t.len=0;return t;}
+const SEQ={},BMUT={};
+(function walk(n,seq){const s=seq.split("");BMUT[n.id]=[];(MUTS[n.id]||[]).forEach(p=>{const f=s[p],t=TS[f];s[p]=t;BMUT[n.id].push({pos:p,from:f,to:t});});SEQ[n.id]=s.join("");n.children.forEach(c=>walk(c,SEQ[n.id]));})(fullTree(),ANC);
+const SP=["A","B","C","D","E","O"], ING=["A","B","C","D","E"];
+const LBL={A:"PAO1",B:"PA14",C:"Pput",D:"Pflu",E:"Psyr",O:"Ecoli"};
+const LB=x=>LBL[x]||x;
+const G=c=>"("+c.split("").map(LB).join(", ")+")";
+const BRANCHNAME={O:"Ecoli",X:"the common ancestor of all five Pseudomonas strains",Y1:"the P. aeruginosa lineage (PAO1+PA14)",Y2:"the P. fluorescens lineage (Pput+Pflu+Psyr)",Z:"the Pflu+Psyr lineage",A:"PAO1",B:"PA14",C:"Pput",D:"Pflu",E:"Psyr"};
+
+/* ---------- tree utilities ---------- */
+const isLeaf=n=>!n.children.length;
+function leaves(t){return isLeaf(t)?[t]:t.children.flatMap(leaves);}
+function leafNames(t){return leaves(t).map(n=>n.id).sort();}
+function allNodes(t){return[t,...t.children.flatMap(allNodes)];}
+function clone(t){return{id:t.id,len:t.len,children:t.children.map(clone)};}
+function clades(t){const out=[];(function f(n,root){if(!isLeaf(n)){if(!root)out.push(leafNames(n).join(""));n.children.forEach(c=>f(c,false));}})(t,true);return out;}
+function splits(t,all){/* unrooted bipartitions, normalised to side without all[0] */const s=new Set();clades(t).forEach(c=>{let side=c.split("");if(side.includes(all[0]))side=all.filter(x=>!side.includes(x));if(side.length>1&&side.length<all.length-1)s.add(side.sort().join(""));});return s;}
+function newick(t){return isLeaf(t)?t.id:"("+t.children.map(newick).join(",")+")";}
+function depthOf(t,lengths){const d={};(function f(n,x){d[n.id]=x;n.children.forEach(c=>f(c,x+(lengths?c.len:1)));})(t,0);return d;}
+
+function rectLayout(t,W,H,o={}){
+  const lengths=o.lengths!==false, pad=Object.assign({l:20,r:40,t:18,b:18},o.pad||{});pad.r=Math.max(pad.r,58);
+  const d=depthOf(t,lengths);let maxd=Math.max(...Object.values(d));
+  if(!lengths){/* cladogram: leaves aligned */const h={};(function f(n){h[n.id]=isLeaf(n)?0:1+Math.max(...n.children.map(f));return h[n.id];})(t);maxd=h[t.id];for(const k in h)d[k]=maxd-h[k];}
+  const sx=(W-pad.l-pad.r)/(maxd||1), L=leaves(t), dy=(H-pad.t-pad.b)/Math.max(1,L.length-1);
+  const pos={};let i=0;
+  (function place(n){if(isLeaf(n)){pos[n.id]={x:pad.l+d[n.id]*sx,y:pad.t+dy*(i++)};}else{n.children.forEach(place);const ys=n.children.map(c=>pos[c.id].y);pos[n.id]={x:pad.l+d[n.id]*sx,y:(Math.min(...ys)+Math.max(...ys))/2};}})(t);
+  return{pos,sx};
+}
+function drawRect(svg,t,pos,o={}){
+  const g=el("g",{},svg);
+  if(o.rootStub){const p=pos[t.id];el("path",{d:`M${p.x-14},${p.y}H${p.x}`,class:"branch"},g);}
+  allNodes(t).forEach(n=>n.children.forEach(c=>{const p=pos[n.id],q=pos[c.id];el("path",{d:`M${p.x},${p.y}V${q.y}H${q.x}`,class:"branch"+(o.branchClass?" "+(o.branchClass(c)||""):"")},g);}));
+  allNodes(t).forEach(n=>{const p=pos[n.id];
+    if(isLeaf(n)){txt(g,p.x+6,p.y+5,o.leafText?o.leafText(n):LB(n.id),{class:"leaf",fill:SCOL[n.id]||"#333"});}
+    else{
+      if(o.onNode){const c=el("circle",{cx:p.x,cy:p.y,r:9,class:"node-hit","aria-label":o.nodeAria?o.nodeAria(n):"Rotate node"},g);keyClick(c,()=>o.onNode(n));}
+      else if(!o.noDots)el("circle",{cx:p.x,cy:p.y,r:3,class:"node-dot"},g);
+      if(o.nodeText){const s=o.nodeText(n);if(s!=null&&s!=="")txt(g,p.x-5,p.y-7,s,{class:"nodelabel","text-anchor":"end"});}
+    }});
+  return g;
+}
+function easeAnim(from,to,dur,draw){if(REDUCED||dur<=0){draw(to);return;}const t0=performance.now();(function step(now){let k=Math.min(1,(now-t0)/dur);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const p={};for(const id in to){const a=from[id]||to[id],b=to[id];p[id]={x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k};}draw(p);if(k<1)requestAnimationFrame(step);})(t0);}
+
+/* unrooted graph tools */
+function toGraph(t){const g={};const add=(a,b,l)=>{(g[a]=g[a]||[]).push({to:b,len:l});(g[b]=g[b]||[]).push({to:a,len:l});};
+  (function f(n){n.children.forEach(c=>{add(n.id,c.id,c.len);f(c);});})(t);
+  if(t.children.length===2){const[a,b]=t.children,r=t.id;delete g[r];g[a.id]=g[a.id].filter(e=>e.to!==r);g[b.id]=g[b.id].filter(e=>e.to!==r);add(a.id,b.id,a.len+b.len);}
+  return g;}
+function buildFrom(g,n,from,len){return N(n,len,g[n].filter(e=>e.to!==from).map(e=>buildFrom(g,e.to,n,e.len)));}
+function rootOnEdge(g,u,v,frac=.5){const L=g[u].find(e=>e.to===v).len;return N("R",0,[buildFrom(g,u,v,L*frac),buildFrom(g,v,u,L*(1-frac))]);}
+function rootAtNode(g,n){return buildFrom(g,n,null,0);}
+function rootSplit(t){return t.children.map(c=>leafNames(c).join("")).sort((a,b)=>a.length-b.length||a.localeCompare(b));}
+function midpoint(g){
+  const ls=Object.keys(g).filter(k=>g[k].length===1);
+  const dist=s=>{const d={[s]:0},prev={},st=[s];while(st.length){const n=st.pop();g[n].forEach(e=>{if(!(e.to in d)){d[e.to]=d[n]+e.len;prev[e.to]=n;st.push(e.to);}});}return{d,prev};};
+  let best={len:-1};ls.forEach(a=>{const r=dist(a);ls.forEach(b=>{if(r.d[b]>best.len+1e-9)best={a,b,len:r.d[b],prev:r.prev,d:r.d};});});
+  const path=[best.b];while(path[path.length-1]!==best.a)path.push(best.prev[path[path.length-1]]);path.reverse();
+  const half=best.len/2,d=best.d;
+  for(let i=0;i<path.length-1;i++){const u=path[i],v=path[i+1];if(d[v]>=half-1e-9){return{tree:rootOnEdge(g,u,v,(half-d[u])/(d[v]-d[u])),a:best.a,b:best.b,len:best.len};}}
+}
+function unrootedLayout(t,W,H,pad=34){
+  const pos={},nl=n=>leaves(n).length;pos[t.id]={x:0,y:0};
+  (function f(n,a0,a1){let a=a0;const tot=nl(n);n.children.forEach(c=>{const w=(a1-a0)*nl(c)/tot,mid=a+w/2,p=pos[n.id],L=Math.max(c.len,.35);pos[c.id]={x:p.x+L*Math.cos(mid),y:p.y+L*Math.sin(mid)};f(c,a,a+w);a+=w;});})(t,0,2*Math.PI);
+  const xs=Object.values(pos).map(p=>p.x),ys=Object.values(pos).map(p=>p.y);
+  const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);
+  const s=Math.min((W-2*pad)/(mxx-mnx||1),(H-2*pad)/(mxy-mny||1));
+  const ox=(W-(mxx-mnx)*s)/2,oy=(H-(mxy-mny)*s)/2;
+  for(const k in pos)pos[k]={x:ox+(pos[k].x-mnx)*s,y:oy+(pos[k].y-mny)*s};
+  return pos;
+}
+function drawUnrooted(svg,t,pos,o={}){
+  const g=el("g",{},svg);
+  allNodes(t).forEach(n=>n.children.forEach(c=>{const p=pos[n.id],q=pos[c.id];
+    if(o.onEdge){const h=el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,class:"edge-hit","aria-label":"Root on this branch"},g);keyClick(h,()=>o.onEdge(n.id,c.id));}
+    el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,class:"branch"+(o.edgeClass?" "+(o.edgeClass(n.id,c.id)||""):"")},g);}));
+  allNodes(t).forEach(n=>{if(isLeaf(n)){const q=pos[n.id];let par=allNodes(t).find(m=>m.children.includes(n));let dx=1,dy=0;if(par){dx=q.x-pos[par.id].x;dy=q.y-pos[par.id].y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;}
+    txt(g,q.x+dx*12,q.y+dy*12+5,LB(n.id),{class:"leaf",fill:SCOL[n.id]||"#333","text-anchor":Math.abs(dx)<.3?"middle":dx>0?"start":"end"});}});
+  return g;
+}
+function circLayout(t,W,H,pad=30){
+  const L=leaves(t),ang={},d=depthOf(t,true),maxd=Math.max(...Object.values(d));
+  L.forEach((l,i)=>ang[l.id]=-Math.PI/2+i*2*Math.PI/L.length);
+  (function f(n){if(!isLeaf(n)){n.children.forEach(f);const a=n.children.map(c=>ang[c.id]);ang[n.id]=(Math.min(...a)+Math.max(...a))/2;}})(t);
+  const r=(Math.min(W,H)/2-pad)/maxd,cx=W/2,cy=H/2;return{ang,rad:id=>d[id]*r,cx,cy};
+}
+function drawCirc(svg,t,lay){
+  const g=el("g",{},svg),P=(rr,a)=>[lay.cx+rr*Math.cos(a),lay.cy+rr*Math.sin(a)];
+  allNodes(t).forEach(n=>{if(isLeaf(n))return;const rp=lay.rad(n.id);
+    const as=n.children.map(c=>lay.ang[c.id]),a1=Math.min(...as),a2=Math.max(...as);
+    if(rp>0){const[x1,y1]=P(rp,a1),[x2,y2]=P(rp,a2);el("path",{d:`M${x1},${y1}A${rp},${rp} 0 ${a2-a1>Math.PI?1:0} 1 ${x2},${y2}`,class:"branch"},g);}
+    n.children.forEach(c=>{const a=lay.ang[c.id],[x1,y1]=P(rp,a),[x2,y2]=P(lay.rad(c.id),a);el("line",{x1,y1,x2,y2,class:"branch"},g);});});
+  leaves(t).forEach(l=>{const a=lay.ang[l.id],[x,y]=P(lay.rad(l.id)+14,a);txt(g,x,y+5,LB(l.id),{class:"leaf",fill:SCOL[l.id],"text-anchor":Math.abs(Math.cos(a))<.3?"middle":Math.cos(a)>0?"start":"end"});});
+}
+
+/* alignment table */
+function alnTable(container,rows,o={}){
+  const tb=document.createElement("table");tb.className="aln";const L=rows[0].seq.length;
+  const hr=document.createElement("tr");hr.appendChild(Object.assign(document.createElement("th"),{className:"name"}));
+  for(let i=0;i<L;i++){const th=document.createElement("th");th.textContent=o.colLabels?o.colLabels[i]:(i+1);if(o.colClass)th.className=o.colClass(i);if(o.onCol){th.classList.add("col");th.setAttribute("tabindex","0");th.setAttribute("role","button");th.setAttribute("aria-label","Column "+(i+1));th.addEventListener("click",()=>o.onCol(i));th.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();o.onCol(i);}});}hr.appendChild(th);}
+  tb.appendChild(hr);
+  rows.forEach(r=>{const tr=document.createElement("tr");const nm=document.createElement("td");nm.className="name";nm.textContent=LB(r.name);nm.style.color=SCOL[r.name]||"#333";tr.appendChild(nm);
+    for(let i=0;i<L;i++){const td=document.createElement("td");const b=r.seq[i];td.textContent=b;td.className="b b"+b+(o.cellClass?" "+o.cellClass(r.name,i):"");tr.appendChild(td);}tb.appendChild(tr);});
+  clear(container);container.appendChild(tb);return tb;
+}
+
+
+function njTree(names,D,rand){
+  let nodes=names.map(n=>N(n,0)),d=D.map(r=>r.slice()),id=0;
+  while(nodes.length>2){const n=nodes.length,r=d.map(row=>row.reduce((a,b)=>a+b,0));let best=Infinity,cand=[];
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const q=(n-2)*d[i][j]-r[i]-r[j];if(q<best-1e-9){best=q;cand=[[i,j]];}else if(Math.abs(q-best)<=1e-9)cand.push([i,j]);}
+    const[bi,bj]=cand[Math.floor((rand?rand():0)*cand.length)];
+    const li=n>2?.5*d[bi][bj]+(r[bi]-r[bj])/(2*(n-2)):d[bi][bj]/2;nodes[bi].len=Math.max(0,li);nodes[bj].len=Math.max(0,d[bi][bj]-li);
+    const u=N("n"+(id++),0,[nodes[bi],nodes[bj]]);const keep=[];for(let k=0;k<n;k++)if(k!==bi&&k!==bj)keep.push(k);
+    const nd=keep.map(a=>keep.map(b=>d[a][b]));const row=keep.map(k=>.5*(d[bi][k]+d[bj][k]-d[bi][bj]));nd.forEach((rw,k)=>rw.push(Math.max(0,row[k])));nd.push([...row.map(v=>Math.max(0,v)),0]);
+    nodes=[...keep.map(k=>nodes[k]),u];d=nd;}
+  nodes[1].len=Math.max(d[0][1],0);nodes[0].len=0;
+  const t=N("root",0,[nodes[0],nodes[1]]);return t;
+}
+
+function orderTree(t){/* consistent drawing order: O first, then by leaf count */t.children.forEach(orderTree);t.children.sort((a,b)=>{if(leafNames(a).includes("O"))return-1;if(leafNames(b).includes("O"))return 1;return leaves(a).length-leaves(b).length||leafNames(a)[0].localeCompare(leafNames(b)[0]);});}
+
+
+/* ---------- page 2 helpers ---------- */
+function poisson(l,r){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=r();}while(p>L);return k-1;}
+function simulate(tree,nsites,rate,r){const out={},B="ACGT";const root=Array.from({length:nsites},()=>B[Math.floor(r()*4)]);
+  (function walk(n,seq){const s=seq.slice();if(n.len){for(let i=0;i<nsites;i++){let k=poisson(n.len/24*rate,r);while(k-->0){let nb;do{nb=B[Math.floor(r()*4)];}while(nb===s[i]);s[i]=nb;}}}if(isLeaf(n))out[n.id]=s.join("");n.children.forEach(c=>walk(c,s));})(tree,root);return out;}
+function collapse(t,thr){t.children.forEach(c=>collapse(c,thr));const nc=[];t.children.forEach(c=>{if(!isLeaf(c)&&c.len<thr){c.children.forEach(g=>{g.len+=c.len;nc.push(g);});}else nc.push(c);});t.children=nc;return t;}
+function treeFromSeqs(seqs,names,rand,outgroup){const L=seqs[names[0]].length;const D=names.map(a=>names.map(b=>{let n=0;for(let i=0;i<L;i++)if(seqs[a][i]!==seqs[b][i])n++;return n/L;}));
+  const t=njTree(names,D,rand);const g=toGraph(t);for(const k in g)g[k].forEach(e=>e.len=Math.max(e.len,0));
+  const r=rootOnEdge(g,outgroup,g[outgroup][0].to,.5);orderTree(r);return r;}
+function ingroupClades(t,out){return clades(t).filter(c=>!c.includes(out)&&c.length>1&&c.length<5);}
+const TRUE_CL=["AB","CDE","DE"];
+
+/* ================= E1 ================= */
+(function(){
+  const sl=$("#e1s"),N_SITES=50;let seed=1;
+  const rateOf=v=>Math.pow(10,-1.6+v/100*3.2); /* 0.025 .. 40 */
+  function run(){const rate=rateOf(+sl.value);const r=rng(seed*1000+ +sl.value);const seqs=simulate(fullTree(),N_SITES,rate,r);
+    $("#e1v").textContent=rate<.15?"very slow":rate<.5?"slow":rate<3?"moderate":rate<10?"fast":"very fast";
+    const svg=$("#e1aln");clear(svg);const cw=7,ch=18,x0=50;
+    let variable=0;for(let i=0;i<N_SITES;i++){const col=SP.map(s=>seqs[s][i]);if(new Set(col).size>1){variable++;el("rect",{x:x0+i*cw,y:2,width:cw-1,height:5,fill:"var(--accent)"},svg);}}
+    SP.forEach((s,k)=>{txt(svg,x0-6,12+k*ch+13,LB(s),{"text-anchor":"end","font-size":12,"font-weight":700,fill:SCOL[s]});for(let i=0;i<N_SITES;i++)el("rect",{x:x0+i*cw,y:12+k*ch,width:cw-1,height:ch-2,fill:BCOL[seqs[s][i]]},svg);});
+    const t=collapse(treeFromSeqs(seqs,SP,r,"O"),.5/N_SITES);const ts=$("#e1tree");clear(ts);drawRect(ts,t,rectLayout(t,320,220,{lengths:false,pad:{l:24}}).pos,{rootStub:true,branchClass:c=>{if(isLeaf(c))return"";const cl=leafNames(c).join("");return cl==="ABCDE"||TRUE_CL.includes(cl)?"":"wrong";}});
+    const cl=ingroupClades(t,"O"),right=cl.filter(c=>TRUE_CL.includes(c)).length,wrong=cl.filter(c=>!TRUE_CL.includes(c)).length;
+    $("#e1stats").textContent=`${variable} of ${N_SITES} sites vary (red marks above the alignment).`;
+    const m=$("#e1msg");
+    if(right===3&&!wrong){m.className="feedback good";m.textContent="Fully resolved and correct: all three true groups recovered.";}
+    else if(wrong){m.className="feedback bad";m.textContent=`Misleading: ${wrong} group${wrong>1?"s":""} in red ${wrong>1?"are":"is"} not in the true tree.`+(rate>3?" The marker evolves so fast that shared changes have been overwritten.":" Too few changes to separate the groups reliably.");}
+    else{m.className="feedback bad";m.textContent=`Unresolved: only ${right} of 3 true groups recovered, and the rest collapse together.`+(rate<.5?" The marker is too conserved to separate these strains.":"");}}
+  sl.addEventListener("input",run);$("#e1again").addEventListener("click",()=>{seed++;run();});run();
+})();
+
+/* ================= E2 ================= */
+(function(){
+  const G=[
+    ["Bacteria","16S rRNA gene","About 1,500 bases long, in every bacterium. Nine variable regions (V1–V9) sit between highly conserved stretches, so universal primers work and there is still information to compare. <b>Limitation:</b> it often can't separate closely related species. Many <i>Pseudomonas</i> species have near-identical 16S genes, so protein-coding genes such as <i>gyrB</i>, <i>rpoB</i> and <i>rpoD</i> are added (E3). Most genomes also carry several slightly different 16S copies, so use just one."],
+    ["Archaea","16S rRNA gene","The same small-subunit ribosomal RNA gene as bacteria, with archaea-targeted primers. Using 16S was how Carl Woese recognised archaea as a separate domain."],
+    ["Animals","Mitochondrial CoI (cox1)","Cytochrome c oxidase subunit I. A standard ~650-base region is the animal \"DNA barcode\". Mitochondrial DNA evolves fast, has many copies per cell and is inherited from the mother only, so it separates closely related species well."],
+    ["Fungi","ITS (internal transcribed spacer)","The spacers either side of the 5.8S rRNA gene (ITS1–5.8S–ITS2), roughly 500–700 bases. Spacers are not under strong constraint, so they vary between species. ITS is the official fungal barcode."],
+    ["Plants and algae","rbcL (plus matK in land plants)","The chloroplast gene for the large subunit of RuBisCO, the enzyme that fixes carbon. Present in all photosynthetic eukaryotes and easy to amplify. It is often paired with matK, which evolves faster."],
+    ["Eukaryotes in general","18S rRNA gene","The eukaryotic small-subunit rRNA, the equivalent of 16S. Good for deep relationships and for surveying eukaryotic diversity in environmental samples."],
+    ["Viruses","No universal gene","Viruses share no single gene. People use a gene that is conserved within the virus family: often a structural protein (for example the Spike gene of SARS-CoV-2) or the polymerase, or, because viral genomes are small, the whole genome."]];
+  const box=$("#e2cards");G.forEach(([g,m,d],i)=>{const b=document.createElement("button");b.className="card";b.innerHTML=`<b>${g}</b>${m}`;b.addEventListener("click",()=>{[...box.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#e2info").innerHTML=`<h4>${g}</h4><b>${m}</b><p style="margin:6px 0 0">${d}</p>`;});box.appendChild(b);});
+})();
+
+/* ================= E3 ================= */
+(function(){
+  const genes=[["16S rRNA",150,.12],["gyrB",120,.5],["rpoB",120,.35],["rpoD",120,.7]];
+  const data=genes.map(([n,L,rate],i)=>simulate(fullTree(),L,rate,rng(500+i*17)));
+  const on=[true,false,false,false];const box=$("#e3genes");
+  genes.forEach(([n,L],i)=>{const lab=document.createElement("label");lab.className="inline";lab.innerHTML=`<input type="checkbox" ${on[i]?"checked":""}> <i>${n}</i> (${L} sites)`;lab.querySelector("input").addEventListener("change",e=>{on[i]=e.target.checked;info();});box.appendChild(lab);});
+  function concat(){const s={};SP.forEach(x=>s[x]="");data.forEach((d,i)=>{if(on[i])SP.forEach(x=>s[x]+=d[x]);});return s;}
+  function info(){const s=concat(),L=s.A.length;let v=0;for(let i=0;i<L;i++)if(new Set(SP.map(x=>s[x][i])).size>1)v++;$("#e3len").textContent=L?`Alignment: ${L} sites, ${v} variable`:"Tick at least one gene";$("#e3run").disabled=!L;}
+  function run(){const s=concat(),L=s.A.length;if(!L)return;const r=rng(42);const counts={};const B=100;
+    for(let b=0;b<B;b++){const cols=Array.from({length:L},()=>Math.floor(r()*L));const bs={};SP.forEach(x=>bs[x]=cols.map(i=>s[x][i]).join(""));const t=treeFromSeqs(bs,SP,r,"O");ingroupClades(t,"O").forEach(c=>counts[c]=(counts[c]||0)+1);}
+    const T=fullTree();orderTree(T);const svg=$("#e3tree");clear(svg);
+    drawRect(svg,T,rectLayout(T,320,230,{lengths:false,pad:{l:40,t:26}}).pos,{rootStub:true,nodeText:n=>{const c=leafNames(n).join("");return TRUE_CL.includes(c)?(counts[c]||0)+"%":"";}});
+    const tb=$("#e3tab");tb.innerHTML="<tr><th>Group</th><th>Support</th></tr>";
+    Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6).forEach(([c,v])=>{const tr=tb.insertRow();tr.insertCell().textContent=G(c)+(TRUE_CL.includes(c)?"":" ✗");tr.insertCell().textContent=v+"%";if(!TRUE_CL.includes(c))tr.style.color="var(--bad)";});
+    const mn=Math.min(...TRUE_CL.map(c=>counts[c]||0));const n=on.filter(Boolean).length;const m=$("#e3msg");
+    m.className="feedback "+(mn>=90?"good":"");m.textContent=`${n} gene${n>1?"s":""}, ${L} sites. Weakest true group: ${mn}% support. `+(mn>=90?"Strong support for every group.":"Try adding more genes and run again.");}
+  $("#e3run").addEventListener("click",run);info();
+})();
+
+/* ================= E4 ================= */
+(function(){
+  const GEN=["A","B","C","D","E"];const genes=[];
+  const add=(n,set,cat,ecoli)=>{for(let i=0;i<n;i++)genes.push({set,cat,ecoli:!!ecoli});};
+  add(8,"ABCDE","core",true);add(10,"ABCDE","core",false);add(5,"AB","lineage");add(4,"CDE","lineage");add(3,"DE","lineage");
+  ["A","B","C","D","E"].forEach(x=>add(2,x,"unique"));["AD","BE","ACE","BC"].forEach(s=>add(1,s,"patchy"));
+  const ecoUnique=6;let order=genes.map((g,i)=>i);const r=rng(7);
+  function shuffle(){order=genes.map((g,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[order[i],order[j]]=[order[j],order[i]];}}
+  shuffle();let sorted=false;
+  function rows(){return $("#e4eco").checked?[...GEN,"O"]:GEN;}
+  function has(g,x){return x==="O"?(g.eco===true||g.ecoli):g.set.includes(x);}
+  function allGenes(){const L=genes.map(g=>Object.assign({},g));if($("#e4eco").checked)for(let i=0;i<ecoUnique;i++)L.push({set:"",cat:"unique",ecoliOnly:true});return L;}
+  function catOf(g,R){const n=R.filter(x=>g.ecoliOnly?x==="O":has(g,x)).length;if(n===R.length)return"core";if(n===1)return"unique";return g.cat==="patchy"?"patchy":"lineage";}
+  const CC={core:"var(--good)",lineage:"var(--bC)",patchy:"#c98a00",unique:"#999"};
+  function draw(){const R=rows(),L=allGenes();let ord=L.map((g,i)=>i);if(!sorted){ord=order.slice();for(let i=genes.length;i<L.length;i++)ord.splice(Math.floor(rng(i)()*ord.length),0,i);}
+    else{const rank={core:0,lineage:1,patchy:2,unique:3};ord.sort((a,b)=>rank[catOf(L[a],R)]-rank[catOf(L[b],R)]||String(L[b].set).length-String(L[a].set).length||String(L[a].set).localeCompare(String(L[b].set)));}
+    const svg=$("#e4grid");clear(svg);const H=20+R.length*22;svg.setAttribute("viewBox",`0 0 700 ${H+10}`);const cw=Math.min(12,(700-60)/L.length);
+    R.forEach((x,k)=>{txt(svg,52,20+k*22+15,LB(x),{"text-anchor":"end","font-size":12,"font-weight":700,fill:SCOL[x]});
+      ord.forEach((gi,j)=>{const g=L[gi];const p=g.ecoliOnly?x==="O":has(g,x);const c=catOf(g,R);const rc=el("rect",{x:58+j*cw,y:20+k*22,width:cw-1.5,height:19,rx:2,fill:p?(sorted?CC[c]:"#555"):"#eee"},svg);if(p)tip(rc,`Gene family ${gi+1}: ${c}`);});});
+    const counts={core:0,lineage:0,patchy:0,unique:0};L.forEach(g=>counts[catOf(g,R)]++);
+    $("#e4stats").innerHTML=`Pan-genome: <b>${L.length}</b> gene families · core: <b>${counts.core}</b> · accessory: <b>${L.length-counts.core}</b>`+($("#e4eco").checked?` <span style="color:var(--bad)">· Adding <i>E. coli</i> cut the core from 18 to ${counts.core} genes: a distant outgroup shares few genes, leaving little to align.</span>`:"");
+    curve();}
+  function curve(){const R=rows(),L=allGenes(),svg=$("#e4curve");clear(svg);const W=340,H=220,l=40,b=34,t=14,rr=10;const n=R.length;
+    const pan=[],core=[];for(let k=1;k<=n;k++){const sub=R.slice(0,k);let p=0,c=0;L.forEach(g=>{const m=sub.filter(x=>g.ecoliOnly?x==="O":has(g,x)).length;if(m>0)p++;if(m===k)c++;});pan.push(p);core.push(c);}
+    const ym=Math.max(...pan)+5,X=k=>l+(W-l-rr)*(k-1)/Math.max(1,n-1),Y=v=>H-b-(H-t-b)*v/ym;
+    el("line",{x1:l,y1:H-b,x2:W-rr,y2:H-b,stroke:"#999"},svg);el("line",{x1:l,y1:t,x2:l,y2:H-b,stroke:"#999"},svg);
+    for(let v=0;v<=ym;v+=10)txt(svg,l-5,Y(v)+4,v,{"text-anchor":"end","font-size":10,fill:"#666"});
+    R.forEach((x,k)=>txt(svg,X(k+1),H-b+14,LB(x),{"text-anchor":"middle","font-size":10,fill:SCOL[x]}));
+    txt(svg,(l+W)/2,H-4,"genomes added (in this order)",{"text-anchor":"middle","font-size":11,fill:"#666"});
+    [[pan,"var(--accent)","pan-genome"],[core,"var(--good)","core genome"]].forEach(([d,c,nm],i)=>{el("polyline",{points:d.map((v,k)=>`${X(k+1)},${Y(v)}`).join(" "),fill:"none",stroke:c,"stroke-width":2.5},svg);d.forEach((v,k)=>el("circle",{cx:X(k+1),cy:Y(v),r:3.5,fill:c},svg));txt(svg,X(n)-4,Y(d[n-1])+(i?16:-8),nm,{"text-anchor":"end","font-size":12,fill:c,"font-weight":700});});}
+  $("#e4sort").addEventListener("click",()=>{sorted=true;draw();});$("#e4shuffle").addEventListener("click",()=>{sorted=false;shuffle();draw();});$("#e4eco").addEventListener("change",draw);draw();
+})();
+
+/* ================= E5 ================= */
+(function(){
+  const ISO=["Ref","Sink","P1","P2","P3","P4"];Object.assign(LBL,{Ref:"Reference (PAO1)",Sink:"Sink drain",P1:"Patient 1",P2:"Patient 2",P3:"Patient 3",P4:"Patient 4"});
+  Object.assign(SCOL,{Ref:"#666",Sink:"#1f8a8a",P1:"#7b3fb5",P2:"#b5408f",P3:"#2f62c0",P4:"#c06a1a"});
+  /* SNP patterns: which isolates carry the alternative base */
+  const pats=[];const addP=(n,set)=>{for(let i=0;i<n;i++)pats.push(set);};
+  addP(5,["Sink","P1","P2","P3"]);addP(2,["P1","P2"]);addP(1,["Sink"]);addP(1,["P1"]);addP(2,["P3"]);addP(1,["P2"]);addP(14,["P4"]);
+  const L=64,r=rng(321),B="ACGT",ref=Array.from({length:L},()=>B[Math.floor(r()*4)]);
+  const posList=[];while(posList.length<pats.length){const p=Math.floor(r()*L);if(!posList.includes(p))posList.push(p);}posList.sort((a,b)=>a-b);
+  const pIdx=posList.map((p,i)=>i);for(let i=pIdx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pIdx[i],pIdx[j]]=[pIdx[j],pIdx[i]];}
+  const SEQS={};ISO.forEach(x=>SEQS[x]=ref.slice());posList.forEach((p,k)=>{const set=pats[pIdx[k]];const alt=TS[ref[p]];set.forEach(x=>SEQS[x][p]=alt);});
+  ISO.forEach(x=>SEQS[x]=SEQS[x].join(""));const SNPCOLS=posList;
+  let step=0;const svg=$("#e5svg"),msg=$("#e5msg");
+  function grid(cols,mode){clear(svg);const cw=Math.min(9,(640-130)/cols.length),ch=28,x0=124;svg.setAttribute("viewBox",`0 0 640 ${30+ISO.length*ch}`);
+    ISO.forEach((x,k)=>{txt(svg,x0-8,24+k*ch+16,LB(x),{"text-anchor":"end","font-size":12,"font-weight":700,fill:SCOL[x]});
+      cols.forEach((p,j)=>{const b=SEQS[x][p],snp=b!==ref[p];let fill="#ddd";if(mode==="reads")fill=x==="Ref"?"#888":"#cfcfcf";if(mode==="snp")fill=snp?"var(--bT)":x==="Ref"?"#888":"#e4e4e4";if(mode==="cols")fill=BCOL[b];
+        const rc=el("rect",{x:x0+j*cw,y:24+k*ch,width:cw-1,height:ch-6,rx:1.5,fill},svg);if(mode==="cols"&&cw>=9)txt(svg,x0+j*cw+cw/2-.5,24+k*ch+15,b,{"text-anchor":"middle","font-size":9,fill:"#fff","font-weight":700});
+        if(mode==="reads"&&x!=="Ref"&&j%11===((k*3)%11))el("rect",{x:x0+j*cw,y:24+k*ch-3,width:cw*10,height:3,fill:"#888",rx:1},svg);});});}
+  function treeView(){clear(svg);svg.setAttribute("viewBox","0 0 640 230");const names=ISO;const s={};names.forEach(x=>s[x]=SNPCOLS.map(p=>SEQS[x][p]).join(""));
+    const D=names.map(a=>names.map(b=>{let n=0;for(let i=0;i<s.a?.length;i++);for(let i=0;i<SNPCOLS.length;i++)if(s[a][i]!==s[b][i])n++;return n;}));
+    const t=njTree(names,D,null);const g=toGraph(t);for(const k in g)g[k].forEach(e=>e.len=Math.max(e.len,0));const rt=rootOnEdge(g,"Ref",g.Ref[0].to,.5);orderTree(rt);
+    const lay=rectLayout(rt,560,220,{pad:{l:30,r:140,t:16,b:36}});drawRect(svg,rt,lay.pos,{rootStub:true});
+    const sx=lay.sx,y=222;el("path",{d:`M30,${y}H${30+5*sx}`,stroke:"#333","stroke-width":2},svg);txt(svg,30+5*sx+6,y+4,"5 SNPs",{"font-size":12});}
+  function starView(){clear(svg);svg.setAttribute("viewBox","0 0 640 230");const t=N("root",0,ISO.filter(x=>x!=="Ref").map(x=>N(x,1)));drawRect(svg,t,rectLayout(t,480,220,{lengths:false,pad:{l:40,r:140}}).pos,{rootStub:true});}
+  function show(){document.querySelectorAll("#e5steps button").forEach(b=>b.classList.toggle("on",+b.dataset.s===step));const all=[...Array(L).keys()];
+    if(step===0){grid(all,"reads");msg.className="feedback";msg.textContent="Short sequencing reads from each isolate (thin bars) are lined up against a complete reference genome. No assembly is needed: the reference provides the frame.";}
+    if(step===1){grid(all,"snp");msg.className="feedback";msg.textContent=`Wherever an isolate's reads consistently disagree with the reference, a SNP is called (red). ${SNPCOLS.length} variable positions are found in this stretch.`;}
+    if(step===2){grid(SNPCOLS,"cols");msg.className="feedback";msg.textContent="Identical positions carry no information about relationships, so only the SNP columns are kept. This short SNP alignment goes into tree building.";}
+    if(step===3){treeView();msg.className="feedback good";msg.textContent="The sink and patients 1–3 differ by only a handful of SNPs, and patients 1 and 2 are closest of all: consistent with spread from the sink. Patient 4 is many SNPs away, so it is a separate infection, not part of the outbreak.";}
+    if(step===4){starView();msg.className="feedback bad";msg.textContent="With 16S rRNA, all five isolates are identical. The tree is a comb with no structure: the gene cannot answer the outbreak question.";}}
+  document.querySelectorAll("#e5steps button").forEach(b=>b.addEventListener("click",()=>{step=+b.dataset.s;show();}));show();
+})();
+
+/* ================= E6 ================= */
+(function(){
+  const M=[["Single gene (16S, CoI, ITS…)","Genus to domain","One PCR product or one gene from a genome","bedtools, MAFFT, RAxML-NG"],
+    ["Multi-gene (MLSA / MLST)","Species and strain types","4–7 genes; MLST needs a species database","PubMLST, mlst, MAFFT"],
+    ["Core genome","Strains within a species, or close species","Annotated genomes; a close outgroup","Prokka, Panaroo, RAxML-NG"],
+    ["Whole-genome SNPs","Very close isolates (outbreaks, transmission)","Reads plus a complete reference genome","snippy, snp-sites, RAxML-NG"]];
+  const Q=[["What genus or species is my new isolate?",0,"A single marker gene is quick, cheap and has huge reference databases (for example 16S for bacteria)."],
+    ["Which known lineage of P. aeruginosa does this clinical isolate belong to?",1,"MLST assigns a sequence type that can be compared with lineages worldwide."],
+    ["How are 50 genomes of one species related, using all their shared genes?",2,"A core-genome alignment uses thousands of shared genes for a robust species-level tree."],
+    ["Did patient A catch the infection from patient B last week?",3,"Only whole-genome SNPs have enough resolution to separate isolates that differ by a few mutations."],
+    ["Where do animals, plants and fungi sit relative to each other?",0,"Deep relationships need a universal, slowly evolving gene such as 18S rRNA (or many conserved proteins)."]];
+  const tb=$("#e6tab");tb.innerHTML="<tr><th>Approach</th><th>Best resolution</th><th>What you need</th><th>Tools</th></tr>";M.forEach(m=>{const tr=tb.insertRow();m.forEach(v=>tr.insertCell().textContent=v);[...tr.cells].forEach(c=>c.style.textAlign="left");});
+  [...tb.rows[0].cells].forEach(c=>c.style.textAlign="left");
+  const box=$("#e6q");Q.forEach(([q,i,why])=>{const b=document.createElement("button");b.className="card";b.textContent=q;b.addEventListener("click",()=>{[...box.children].forEach(x=>x.classList.remove("on"));b.classList.add("on");[...tb.rows].forEach((r,k)=>r.className=k===i+1?"best":"");const m=$("#e6msg");m.className="feedback good";m.textContent=`Best choice: ${M[i][0]}. ${why}`;});box.appendChild(b);});
+})();
+
+/* ================= QUIZ ================= */
+(function(){
+  const Q=[
+    {q:"Why is the 16S rRNA gene used for bacteria but CoI for animals?",o:[["Each group needs a gene that all its members have and that varies at a useful rate",1,"Right. 16S is universal in bacteria; animal mitochondrial CoI evolves fast enough to separate species."],["16S is shorter than CoI",0,"16S (~1,500 bases) is actually longer than the CoI barcode (~650)."],["Animals don't have ribosomes",0,"They do; their equivalent is 18S rRNA, which evolves too slowly to separate close species."]]},
+    {q:"A marker is identical in all your samples. What will the tree look like?",o:[["A comb with no resolved groups",1,"Correct. No differences means no evidence for any grouping."],["A perfectly resolved tree",0,"There is no information to resolve anything."],["Very long branches",0,"No changes means zero-length branches."]]},
+    {q:"What does concatenating several genes (MLSA) add over a single gene?",o:[["More informative sites, so groups are better supported",1,"Yes. Support usually rises as genes are added."],["It removes the need for an outgroup",0,"You still need a root."],["It makes the alignment unnecessary",0,"Each gene still has to be aligned."]]},
+    {q:"What is the difference between core and accessory genes?",o:[["Core genes are in every genome; accessory genes are in only some",1,"Correct."],["Core genes are on the chromosome; accessory genes are in mitochondria",0,"Location isn't the definition; presence across genomes is."],["Accessory genes are always non-functional",0,"Many encode important traits such as antibiotic resistance."]]},
+    {q:"True or false: an open pan-genome keeps gaining new genes as more genomes are added.",o:[["True",1,"Right. P. aeruginosa has an open pan-genome."],["False",0,"That describes a closed pan-genome."]]},
+    {q:"You want to know whether patients caught an infection from each other. Which approach?",o:[["Whole-genome SNP tree",1,"Correct. Only SNPs resolve isolates a few mutations apart."],["16S rRNA tree",0,"16S is identical in outbreak isolates."],["Core genome presence/absence",0,"Gene content changes too rarely to resolve recent transmission."]]},
+    {q:"In a SNP pipeline, what is the reference genome used for?",o:[["As the frame onto which reads are mapped to find differences",1,"Correct."],["To assemble the reads first",0,"SNP pipelines skip assembly."],["Only as the outgroup",0,"It may also root the tree, but its main job is mapping."]]},
+    {q:"Your outgroup shares few genes with the ingroup. What problem does this cause for a core-genome tree?",o:[["The core shrinks, leaving little data for the tree",1,"Right. Choose a closely related outgroup."],["Bootstrap values become 100%",0,"Less data usually lowers support."],["Panaroo refuses to run",0,"It runs, but the core is small."]]}];
+  const box=$("#quizbox");let answered=0,score=0;
+  Q.forEach((it,qi)=>{const d=document.createElement("div");d.className="q";d.innerHTML=`<b>${qi+1}. ${it.q}</b>`;const opts=document.createElement("div");opts.className="opts";const why=document.createElement("div");why.className="why";why.setAttribute("aria-live","polite");
+    it.o.forEach(([t,ok,fb])=>{const b=document.createElement("button");b.textContent=t;b.addEventListener("click",()=>{if(d.dataset.done)return;d.dataset.done=1;answered++;if(ok)score++;
+      [...opts.children].forEach((x,k)=>{x.disabled=true;if(it.o[k][1])x.classList.add("right");});if(!ok)b.classList.add("wrongpick");b.disabled=false;
+      why.textContent=fb;why.style.color=ok?"var(--good)":"var(--bad)";$("#quizscore").textContent=`Score: ${score} / ${answered}`+(answered===Q.length?(score>=7?" · Excellent. On to Page 3!":" · Review the scenes for any you missed, then try Page 3."):"");});opts.appendChild(b);});
+    d.appendChild(opts);d.appendChild(why);box.appendChild(d);});
+})();
+</script>
+</body>
+</html>
