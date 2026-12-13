@@ -1353,7 +1353,7 @@
     "href": "4.1_phylogentics_phylogenomics.html",
     "title": "Phylogenetics and Phylogeneomics",
     "section": "",
-    "text": "Interactive Tutorial: Building Phylogenetic Trees\nInteractive Tutorial: Phylogenetics to Phylogenomics Trees\nInteractive Tutorial: Phylogenetic and Phylogenomic Bioinformatic Workflows Trees\n\n\n\n\n\n\nNoteOld Phylogenetics Lecture\n\n\n\n\n\n\n\nOnline Phylogenetic Lecture",
+    "text": "TipStart here: interactive phylogenetics tutorials\n\n\n\nWork through these three pages before the practical. They use one Pseudomonas example throughout and each ends with a short quiz.\n\nBuilding and trusting a phylogenetic tree: building a tree from DNA changes, rooting, bootstrapping and models of evolution.\nFrom genes to genomes: choosing a marker gene, MLSA/MLST, core and accessory genes, and whole-genome SNPs.\nWorkflows: from sequence files to a tree: step-by-step commands for single-gene, core-genome and SNP trees.\n\n\n\n\n\n\n\n\n\nNoteOld Phylogenetics Lecture\n\n\n\n\n\n\n\nOnline Phylogenetic Lecture",
     "crumbs": [
       "Session 4. Building phylogenies",
       "Phylogenetics and Phylogeneomics"
@@ -1382,11 +1382,22 @@
     ]
   },
   {
+    "objectID": "4.1_phylogentics_phylogenomics.html#choose-a-substitution-model-with-modeltest-ng",
+    "href": "4.1_phylogentics_phylogenomics.html#choose-a-substitution-model-with-modeltest-ng",
+    "title": "Phylogenetics and Phylogeneomics",
+    "section": "Choose a substitution model with ModelTest-NG",
+    "text": "Choose a substitution model with ModelTest-NG\n\nModelTest-NG fits a range of nucleotide substitution models to your alignment and ranks them using information criteria (AIC, AICc and BIC). More complex models always fit better, so the criteria penalise extra parameters: the best model is the one with the lowest score, not the most complex one.\n\n\nmodule load ModelTest-NG/0.2.0-dev_20220721-GCC-13.3.0\n\nBasic usage for a nucleotide alignment:\n\nmodeltest-ng -i [input alignment] -d nt -p [number of threads/cpus] -o [prefix for output files]\n\nThe results are written to [prefix].out. Near the end of the file you will find the best model under each criterion (e.g. HKY+G4). Use the BIC or AIC choice consistently, and report which criterion you used.\n\n\n\n\n\n\nImportantExercise: Choosing a model\n\n\n\nRun ModelTest-NG on your alignment. Which model is best according to BIC? Does AIC agree?",
+    "crumbs": [
+      "Session 4. Building phylogenies",
+      "Phylogenetics and Phylogeneomics"
+    ]
+  },
+  {
     "objectID": "4.1_phylogentics_phylogenomics.html#construct-a-phylogeny-with-raxml-ng",
     "href": "4.1_phylogentics_phylogenomics.html#construct-a-phylogeny-with-raxml-ng",
     "title": "Phylogenetics and Phylogeneomics",
     "section": "Construct a phylogeny with RAxML-NG",
-    "text": "Construct a phylogeny with RAxML-NG\n\nRAxML-NG is a phylogenetic tree inference tool which uses maximum-likelihood (ML) optimality criterion.\n\n\nmodule load RAxML-NG/2.0.2-GCC-14.3.0\n\nRAxML-NG outputs files to your current location. Create a directory and run RAxML from the directory to keep files organised\nBasic usage for nucleotide alignment with GTR model:\n\nraxml-ng --all --msa [input alignment] --model GTR --bs-trees [bootstrap replicate number e.g. 100] --prefix [prefix for output files] --threads [number of threads/cpus]\n\nRAxML-NG v2 also has a --fast mode: a simplified tree search with early stopping that is dramatically quicker (around 50x) than the standard search. It performs a single ML tree search without bootstrapping, so it is useful for a quick look at your data or for large alignments, but you will not get bootstrap support values from it:\n\nraxml-ng --fast --msa [input alignment] --model GTR --prefix [prefix for output files] --threads [number of threads/cpus]\n\nRAxML-NG produces multiple output files. The file we are interested in has the extension .support. Use mv to change the extension .nwk on this file to indicate it is a phylogeny.\n\n\n\n\n\n\nImportantExercise: Creating a tree\n\n\n\nUse RAxML-NG to create a tree from your aligned sequences. Start with a bootstrap value of 100.\nRe-run the tree with 500 and then 1000 bootstraps and compare the results. What do they tell you about the phylogeny?",
+    "text": "Construct a phylogeny with RAxML-NG\n\nRAxML-NG is a phylogenetic tree inference tool which uses maximum-likelihood (ML) optimality criterion.\n\n\nmodule load RAxML-NG/2.0.2-GCC-14.3.0\n\nRAxML-NG outputs files to your current location. Create a directory and run RAxML from the directory to keep files organised\nBasic usage for nucleotide alignment with GTR model:\n\nraxml-ng --all --msa [input alignment] --model GTR --bs-trees [bootstrap replicate number e.g. 100] --prefix [prefix for output files] --threads [number of threads/cpus]\n\nRAxML-NG v2 also has a --fast mode: a simplified tree search with early stopping that is dramatically quicker (around 50x) than the standard search. It performs a single ML tree search without bootstrapping, so it is useful for a quick look at your data or for large alignments, but you will not get bootstrap support values from it:\n\nraxml-ng --fast --msa [input alignment] --model GTR --prefix [prefix for output files] --threads [number of threads/cpus]\n\nReplace GTR in these commands with the best model reported by ModelTest-NG (for example --model HKY+G4).\nRAxML-NG produces multiple output files. The file we are interested in has the extension .support. Use mv to change the extension .nwk on this file to indicate it is a phylogeny.\n\n\n\n\n\n\nImportantExercise: Creating a tree\n\n\n\nUse RAxML-NG to create a tree from your aligned sequences. Start with a bootstrap value of 100.\nRe-run the tree with 500 and then 1000 bootstraps and compare the results. What do they tell you about the phylogeny?",
     "crumbs": [
       "Session 4. Building phylogenies",
       "Phylogenetics and Phylogeneomics"

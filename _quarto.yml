@@ -1,6 +1,10 @@
 project:
   type: website
   output-dir: docs
+  resources:
+   - page1-building-trees.html
+   - page2-genes-to-genomes.html
+   - page3-workflows.html
 
 website:
   sidebar:

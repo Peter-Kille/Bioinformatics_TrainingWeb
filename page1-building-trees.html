@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building and trusting a phylogenetic tree</title>
+<style>
+:root{
+  --bg:#f5f4f1; --card:#fff; --soft:#f7f7f5; --ink:#222; --muted:#5c5c5c; --line:#d8d6cf;
+  --accent:#8b0000; --accent-soft:#f6e3e3; --good:#1b6239; --good-bg:#d7efdf; --bad:#8f1d10; --bad-bg:#f8d9d4;
+  --warn-bg:#fff1b0; --warn-ink:#665000;
+  --bA:#2e8b57; --bC:#2f6fd0; --bG:#c98a00; --bT:#c8413c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header.banner{background:var(--accent);color:#fff;padding:28px 20px 22px}
+header.banner .inner,main,nav.parts .inner{max-width:900px;margin:0 auto}
+header.banner h1{margin:0 0 4px;font-size:30px;line-height:1.2}
+header.banner p{margin:0;opacity:.9}
+nav.parts{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.parts .inner{display:flex;gap:4px;flex-wrap:wrap;padding:6px 16px}
+nav.parts a{color:var(--accent);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px}
+nav.parts a:hover,nav.parts a:focus{background:var(--accent-soft)}
+nav.parts a.home{background:var(--accent);color:#fff;font-weight:600}
+nav.parts a.home:hover,nav.parts a.home:focus{background:#6d0000}
+main{padding:10px 16px 60px}
+h2{font-size:24px;margin:44px 0 6px;color:var(--accent)}
+h2 .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:0 8px;margin-right:8px;font-size:18px}
+.scene{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0}
+.scene h3{margin:0 0 6px;font-size:19px}
+.scene p{margin:8px 0}
+.takeaway{background:var(--good-bg);color:var(--good);border-radius:8px;padding:8px 12px;margin-top:12px;font-weight:600}
+.takeaway::before{content:"Key idea: ";font-weight:700}
+.note{background:var(--soft);border-left:4px solid var(--line);padding:8px 12px;border-radius:4px;color:var(--muted);font-size:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button{font:inherit;font-size:14px;background:#fff;border:1px solid #aaa;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--accent)}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+label.inline{display:inline-flex;gap:8px;align-items:center;font-size:14px}
+input[type=range]{accent-color:var(--accent)}
+svg{display:block;max-width:100%;height:auto;font-family:inherit}
+.branch{fill:none;stroke:#444;stroke-width:2.5}
+.branch.hi{stroke:var(--accent);stroke-width:4}
+.branch.dim{stroke:#bbb}
+.branch.wrong{stroke:var(--bad);stroke-width:3.5}
+.leaf{font-weight:700;font-size:16px}
+.node-dot{fill:#444}
+.node-hit{fill:#fff;stroke:var(--accent);stroke-width:2.5;cursor:pointer}
+.node-hit:hover,.node-hit:focus{fill:var(--accent-soft)}
+.nodelabel{font-size:13px;fill:var(--accent);font-weight:700}
+.edge-hit{stroke:transparent;stroke-width:16;cursor:pointer}
+.edge-hit:hover+.branch,.edge-hit:focus+.branch{stroke:var(--accent)}
+.feedback{min-height:1.6em;font-weight:600;margin-top:6px}
+.feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--soft)}
+.panel h4{margin:0 0 4px;font-size:14px;color:var(--muted);font-weight:600}
+/* alignment */
+.aln{font-family:Consolas,"Courier New",monospace;font-size:15px;border-collapse:collapse;margin:6px 0;overflow-x:auto;display:block}
+.aln td,.aln th{padding:0;width:20px;min-width:20px;height:24px;text-align:center}
+.aln th.name,.aln td.name{width:auto;padding-right:10px;text-align:left;font-family:system-ui,sans-serif;font-weight:700;white-space:nowrap}
+.aln th{font-size:10px;color:var(--muted);font-weight:400}
+.aln td.b{color:#fff;font-weight:700;border:1px solid #fff}
+.aln td.bA{background:var(--bA)} .aln td.bC{background:var(--bC)} .aln td.bG{background:var(--bG)} .aln td.bT{background:var(--bT)}
+.aln td.fade{opacity:.25}
+.aln th.col{cursor:pointer;border-radius:3px}
+.aln th.col:hover,.aln th.col.sel{background:#ffd977;color:#000}
+.aln th.col.inf{color:var(--accent);font-weight:700}
+.aln td.ring{box-shadow:inset 0 0 0 3px #000}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{border:2px solid #888;border-radius:999px;padding:4px 12px;background:#fff;font-weight:700;cursor:pointer;font-family:Consolas,monospace}
+.chip.sel{border-color:var(--accent);background:var(--accent-soft)}
+table.data{border-collapse:collapse;font-size:14px;margin:8px 0}
+table.data th,table.data td{border-bottom:1px solid var(--line);padding:4px 10px;text-align:right}
+table.data th:first-child,table.data td:first-child{text-align:left}
+table.data tr.best td{background:var(--good-bg);font-weight:700}
+table.strains td,table.strains th{text-align:left}
+.mono{font-family:Consolas,"Courier New",monospace}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:4px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.ticker{font-size:13px;color:var(--muted);height:120px;overflow:auto;font-family:Consolas,monospace;background:var(--soft);border-radius:6px;padding:6px 8px}
+.info{min-height:64px}
+.quiz .q{border-top:1px solid var(--line);padding:12px 0}
+.quiz .q:first-child{border-top:0}
+.quiz .opts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.quiz .opts button{text-align:left}
+.quiz .opts button.right{background:var(--good-bg);border-color:var(--good)}
+.quiz .opts button.wrongpick{background:var(--bad-bg);border-color:var(--bad)}
+.quiz .why{font-size:14px;margin-top:6px}
+.score{font-weight:700;font-size:18px}
+footer{max-width:900px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+.sr{position:absolute;left:-9999px}
+.scene > svg{max-width:560px;margin:0 auto}
+#d1grid{max-width:240px;margin:0 auto}
+#d1stats span{display:inline-block;margin-right:18px}
+</style>
+</head>
+<body>
+<header class="banner"><div class="inner">
+  <p>Phylogenetics interactive · Page 1 of 3</p>
+  <h1>Building and trusting a phylogenetic tree</h1>
+  <p>From DNA changes to a tree, then how we root it, test it and model it.</p>
+</div></header>
+<nav class="parts" aria-label="Sections"><div class="inner">
+  <a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html" class="home">↩ Practical 4.1</a><a href="#intro">Start</a><a href="#partA">A. Building a tree</a><a href="#partB">B. Rooting</a><a href="#partC">C. Bootstrapping</a><a href="#partD">D. Models</a><a href="#quiz">Quiz</a><a href="page2-genes-to-genomes.html">Page 2 →</a><a href="page3-workflows.html">Page 3 →</a>
+</div></nav>
+<main>
+
+<section id="intro" class="scene">
+  <h3>How to use this page</h3>
+  <p>A phylogenetic tree is a hypothesis about how a set of sequences (genes, individuals or species) are related through common ancestors. On this page you will build one from DNA, learn to read it, and find out how scientists decide where its root goes and how confident they can be in it. Finally, you will see why tree-building relies on a <b>model of evolution</b>, a mathematical description of how DNA sequences change over time, and how the best model is chosen.</p>
+  <p>Everything uses one small example from the bacterial genus <i>Pseudomonas</i>: five strains, plus <i>Escherichia coli</i> as a more distant relative. Their relationships follow published <i>Pseudomonas</i> phylogenies: the two <i>P. aeruginosa</i> strains form one lineage, and <i>P. putida</i>, <i>P. fluorescens</i> and <i>P. syringae</i> belong to the separate <i>P. fluorescens</i> lineage.</p>
+  <table class="data strains" aria-label="Strains used on this page"><tr><th>Label</th><th>Organism</th><th>Notes</th></tr>
+  <tr><td><b style="color:#7b3fb5">PAO1</b></td><td><i>P. aeruginosa</i> PAO1</td><td>Reference strain; opportunistic human pathogen</td></tr>
+  <tr><td><b style="color:#b5408f">PA14</b></td><td><i>P. aeruginosa</i> PA14</td><td>Highly virulent clinical strain</td></tr>
+  <tr><td><b style="color:#1f8a8a">Pput</b></td><td><i>P. putida</i> KT2440</td><td>Soil bacterium used in biotechnology</td></tr>
+  <tr><td><b style="color:#2f62c0">Pflu</b></td><td><i>P. fluorescens</i> Pf-5</td><td>Plant-root biocontrol strain</td></tr>
+  <tr><td><b style="color:#c06a1a">Psyr</b></td><td><i>P. syringae</i> pv. tomato DC3000</td><td>Plant pathogen</td></tr>
+  <tr><td><b style="color:#666">Ecoli</b></td><td><i>Escherichia coli</i> K-12</td><td>Outgroup: outside <i>Pseudomonas</i></td></tr></table>
+  <p>To keep things visible, the DNA is a simplified 24-base teaching sequence, not a real gene. We placed every mutation on a known branch, so you can always check your answer against the true tree.</p>
+  <p class="note">Work through the scenes in order. Each one asks you to do something: press, drag, click or slide. The quiz at the end checks what you remember.</p>
+</section>
+
+<!-- ============ PART A ============ -->
+<h2 id="partA"><span class="tag">A</span>From sequence changes to a tree</h2>
+
+<section class="scene" id="a1">
+  <h3>A1. Evolution in action</h3>
+  <p>All six sequences descend from one ancestral sequence, 24 bases long. As lineages split, each one copies its DNA, and occasionally a copying error changes a base. Press <b>Play</b> to watch history unfold. Each dot is a mutation; hover over one to see what changed.</p>
+  <div class="controls"><button class="primary" id="a1play">Play</button><button id="a1reset">Reset</button>
+    <span class="legend"><span><span class="sw" style="background:var(--bA)"></span>A</span><span><span class="sw" style="background:var(--bC)"></span>C</span><span><span class="sw" style="background:var(--bG)"></span>G</span><span><span class="sw" style="background:var(--bT)"></span>T</span><span>(dot colour = the new base)</span></span></div>
+  <div class="two">
+    <svg id="a1svg" viewBox="0 0 440 300" role="img" aria-label="A tree growing from the ancestor with mutations appearing on branches"></svg>
+    <div><div class="panel"><h4>Mutation log</h4><div class="ticker" id="a1log" aria-live="polite"></div></div></div>
+  </div>
+  <div id="a1aln"></div>
+  <div class="takeaway">DNA changes build up along each lineage, and every descendant inherits the changes of its ancestors.</div>
+</section>
+
+<section class="scene" id="a2">
+  <h3>A2. Spot the shared changes</h3>
+  <p>Now forget the history: in real life, all we have is today's sequences, lined up in an <b>alignment</b> so that each column holds the same position in every species. Click a column number. Species that share the same base in that column light up together.</p>
+  <p>Columns where a base is shared by two or more species, but not all, are the useful ones. They are marked in red. Click them and look for groups that keep appearing.</p>
+  <div id="a2aln"></div>
+  <div class="feedback" id="a2msg" aria-live="polite">Click a column number above the alignment.</div>
+  <div class="takeaway">A change shared by a group of species most likely happened once, in their common ancestor. Shared changes are the evidence for grouping.</div>
+</section>
+
+<section class="scene" id="a3">
+  <h3>A3. Build the tree yourself</h3>
+  <p>Join the two most similar species (or groups) first, then keep joining until everything is connected. Click two chips to join them. The table shows how many bases differ between each pair, so the smallest number is the most similar pair.</p>
+  <div class="chips" id="a3chips" role="group" aria-label="Species and groups to join"></div>
+  <div class="two">
+    <div><table class="data" id="a3mat" aria-label="Differences between groups"></table></div>
+    <svg id="a3svg" viewBox="0 0 380 220" role="img" aria-label="The tree you are building"></svg>
+  </div>
+  <div class="controls"><button id="a3undo">Undo</button><button id="a3reset">Start again</button></div>
+  <div class="feedback" id="a3msg" aria-live="polite"></div>
+  <p class="note">This "join the closest pair" idea is the basis of distance methods such as UPGMA and neighbour joining. Maximum likelihood and Bayesian methods, used in real research, instead score whole trees against a model of DNA change (Part D).</p>
+  <div class="takeaway">Nested groups of similar sequences give nested branches: (Pflu, Psyr) sits inside (Pput, Pflu, Psyr).</div>
+</section>
+
+<section class="scene" id="a4">
+  <h3>A4. Anatomy of a tree</h3>
+  <p>Here is the true tree, drawn with branch lengths. Hover over or tab to each part to find out what it means.</p>
+  <div class="two">
+    <svg id="a4svg" viewBox="0 0 420 300" role="img" aria-label="Labelled phylogenetic tree"></svg>
+    <div class="panel info"><h4>What is this?</h4><div id="a4info" aria-live="polite">Hover over a tip, a node, a branch, the root or the scale bar.</div></div>
+  </div>
+  <div class="takeaway">Tips are sampled sequences, internal nodes are inferred common ancestors, and branch length shows how much change happened.</div>
+</section>
+
+<section class="scene" id="a5">
+  <h3>A5. Twist the nodes</h3>
+  <p>Click any circle (internal node) to rotate the two branches below it. Watch the picture change, then check the list of groups underneath.</p>
+  <svg id="a5svg" viewBox="0 0 420 240" role="img" aria-label="Tree with rotatable nodes"></svg>
+  <div class="controls"><button id="a5shuffle">Rotate randomly</button><button id="a5reset">Reset</button></div>
+  <p>Groups in this tree: <span id="a5groups" class="mono"></span><br>Rotations so far: <b id="a5count">0</b> · Relationships changed: <b id="a5changed" style="color:var(--good)">No</b></p>
+  <div class="panel"><h4>Challenge: same tree or different?</h4>
+    <div class="two"><svg id="a5l" viewBox="0 0 220 170" role="img" aria-label="Tree 1"></svg><svg id="a5r" viewBox="0 0 220 170" role="img" aria-label="Tree 2"></svg></div>
+    <div class="controls"><button id="a5same">Same relationships</button><button id="a5diff">Different relationships</button><button id="a5next">Next pair</button><span id="a5round" class="legend"></span></div>
+    <div class="feedback" id="a5msg" aria-live="polite"></div>
+  </div>
+  <div class="takeaway">Rotating branches around a node changes the picture, not the relationships. Read a tree by its nodes, not by which tips sit next to each other.</div>
+</section>
+
+<section class="scene" id="a6">
+  <h3>A6. Same tree, three views</h3>
+  <p>Trees can be drawn in different styles. Switch between them: the relationships and branch lengths stay the same.</p>
+  <div class="controls" role="group" aria-label="Tree layout"><button class="on" data-v="rect">Rectangular</button><button data-v="circ">Circular</button><button data-v="unr">Unrooted</button></div>
+  <svg id="a6svg" viewBox="0 0 420 320" role="img" aria-label="Tree in the selected layout"></svg>
+  <p class="note">Circular layouts suit large trees with hundreds of tips. Unrooted layouts make no claim about where the common ancestor sits, which leads into Part B.</p>
+  <div class="takeaway">Layout is presentation only. The information is in the branching pattern and branch lengths.</div>
+</section>
+
+<!-- ============ PART B ============ -->
+<h2 id="partB"><span class="tag">B</span>Rooting</h2>
+
+<section class="scene" id="b1">
+  <h3>B1. Which way is time?</h3>
+  <p>Tree-building methods on their own give an <b>unrooted</b> tree: they tell you who is related to whom, but not which way evolution ran. Click any branch on the left to put the root there. The rooted version appears on the right.</p>
+  <div class="two">
+    <div class="panel"><h4>Unrooted tree (click a branch)</h4><svg id="b1u" viewBox="0 0 320 260" role="img" aria-label="Unrooted tree with clickable branches"></svg></div>
+    <div class="panel"><h4>Rooted at your choice</h4><svg id="b1r" viewBox="0 0 320 260" role="img" aria-label="Rooted tree"></svg></div>
+  </div>
+  <div class="feedback" id="b1msg" aria-live="polite"></div>
+  <div class="takeaway">The same unrooted tree gives very different stories depending on where the root goes. The root sets the direction of evolution.</div>
+</section>
+
+<section class="scene" id="b2">
+  <h3>B2. Outgroup rooting</h3>
+  <p>The usual fix is to include an <b>outgroup</b>: a sequence we already know is more distantly related to all the others than they are to each other. <i>E. coli</i> (Ecoli) plays this role: it belongs to a different bacterial order, well outside <i>Pseudomonas</i>. The root must lie on the branch leading to the outgroup.</p>
+  <div class="controls"><button class="primary" id="b2go">Root using outgroup Ecoli</button><button id="b2reset">Reset</button></div>
+  <div class="two">
+    <div class="panel"><h4>Unrooted tree including Ecoli</h4><svg id="b2u" viewBox="0 0 320 260" role="img" aria-label="Unrooted tree including outgroup"></svg></div>
+    <div class="panel"><h4>Rooted tree</h4><svg id="b2r" viewBox="0 0 320 260" role="img" aria-label="Tree rooted on the outgroup"></svg></div>
+  </div>
+  <div class="feedback" id="b2msg" aria-live="polite"></div>
+  <p class="note">Choose an outgroup that is clearly outside your group but not wildly distant. A very distant outgroup shares few positions or genes with your samples, and its long branch can attach in the wrong place (long-branch attraction).</p>
+  <div class="takeaway">An outgroup places the root, which tells us the order of branching events and which groups are true clades.</div>
+</section>
+
+<section class="scene" id="b3">
+  <h3>B3. Midpoint rooting and its trap</h3>
+  <p>Without an outgroup, you can put the root halfway along the longest path between any two tips (<b>midpoint rooting</b>). This only works if all lineages evolve at roughly the same rate. Use the slider to make <i>P. syringae</i> (Psyr) evolve faster. Fast-evolving lineages are common, for example in pathogens adapting to new hosts.</p>
+  <div class="controls"><label class="inline" for="b3s">Changes on Psyr's branch: <b id="b3v">3</b></label><input id="b3s" type="range" min="1" max="10" value="3"></div>
+  <svg id="b3svg" viewBox="0 0 440 240" role="img" aria-label="Midpoint rooted tree"></svg>
+  <div class="feedback" id="b3msg" aria-live="polite"></div>
+  <div class="takeaway">Midpoint rooting assumes equal rates of evolution. One fast lineage can drag the root to the wrong place.</div>
+</section>
+
+<!-- ============ PART C ============ -->
+<h2 id="partC"><span class="tag">C</span>Bootstrapping</h2>
+
+<section class="scene" id="c1">
+  <h3>C1. Resample the columns</h3>
+  <p>How much should we trust each group in the tree? We cannot collect the same data again, so we imitate it. A <b>bootstrap replicate</b> builds a new alignment of the same length by picking columns at random <b>with replacement</b>: some columns appear twice or more, others not at all. Then we build a tree from it.</p>
+  <div class="controls"><button class="primary" id="c1go">Make a bootstrap replicate</button><button id="c1orig">Show original</button></div>
+  <div id="c1aln"></div>
+  <div class="two">
+    <div class="panel"><h4>Tree from the original alignment</h4><svg id="c1o" viewBox="0 0 300 220" role="img" aria-label="Original tree"></svg></div>
+    <div class="panel"><h4>Tree from this replicate</h4><svg id="c1r" viewBox="0 0 300 220" role="img" aria-label="Replicate tree"></svg></div>
+  </div>
+  <div class="feedback" id="c1msg" aria-live="polite"></div>
+  <p class="note">The numbers above the columns show which original column each one came from. Red branches mark groups that are not in the original tree. Trees here are built with neighbour joining and rooted on Ecoli so they run instantly in your browser.</p>
+  <div class="takeaway">Each replicate is a slightly different sample of the same evidence.</div>
+</section>
+
+<section class="scene" id="c2">
+  <h3>C2. Count the support</h3>
+  <p>Repeat the resampling many times and count how often each group reappears. That percentage is the <b>bootstrap support</b> written at each node. Run 10 replicates, then 100, then 1000, and watch the values settle.</p>
+  <div class="controls"><button data-n="10">+10 replicates</button><button data-n="100">+100</button><button data-n="1000">+1000</button><button id="c2reset">Reset</button><span>Replicates: <b id="c2n">0</b></span></div>
+  <div class="two">
+    <svg id="c2svg" viewBox="0 0 320 230" role="img" aria-label="Tree with bootstrap values"></svg>
+    <div><table class="data" id="c2tab" aria-label="Groups found in replicates"></table></div>
+  </div>
+  <p class="note">Look for <b>(PAO1, Pput)</b> in the table. Position 11 changed in both PAO1 and Pput independently (convergence, also called homoplasy). When a replicate happens to contain that column several times, it can pull them together. A rough guide: support of 70% or more is usually treated as good, and 95% or more as strong.</p>
+  <div class="takeaway">Bootstrap support tells you how consistently the data back a group. It is not the probability that the group is true: biased data or a poor model can give strong support to a wrong group.</div>
+</section>
+
+<!-- ============ PART D ============ -->
+<h2 id="partD"><span class="tag">D</span>Evolutionary models</h2>
+
+<section class="scene" id="d1">
+  <h3>D1. Hidden changes</h3>
+  <p>Two lineages split from a common ancestor with 100 sites (a separate random example). Press <b>Play</b> and watch them change. A site can mutate, then mutate again, even back to where it started. Those extra hits are invisible when we compare the sequences today.</p>
+  <div class="controls"><button class="primary" id="d1play">Play</button><button id="d1reset">Reset</button></div>
+  <div class="two">
+    <svg id="d1chart" viewBox="0 0 420 260" role="img" aria-label="Chart of actual versus observed change over time"></svg>
+    <div>
+      <svg id="d1grid" viewBox="0 0 220 220" role="img" aria-label="Grid of 100 sites"></svg>
+      <div class="legend"><span><span class="sw" style="background:#ddd"></span>identical</span><span><span class="sw" style="background:var(--bT)"></span>different</span><span><span class="sw" style="background:#f0b400"></span>changed, but looks identical</span></div>
+    </div>
+  </div>
+  <p id="d1stats" class="mono" aria-live="polite"></p>
+  <p class="note">Two random sequences still match at about 25% of sites by chance, so the observed difference levels off near 0.75. The Jukes–Cantor correction, d = −¾ ln(1 − 4p/3), estimates the real number of changes from the observed proportion p. It works well until the sequences are close to saturation.</p>
+  <div class="takeaway">Observed differences underestimate how much change really happened. Models of evolution correct for this.</div>
+</section>
+
+<section class="scene" id="d2">
+  <h3>D2. Not all changes are equal</h3>
+  <p>Real DNA does not change at random. <b>Transitions</b> (A↔G, C↔T, swapping like-shaped bases) happen more often than <b>transversions</b>. Bases are not equally common. Some sites barely change while others change fast. Each model adds one more of these realistic features, and with each comes extra parameters to estimate.</p>
+  <div class="controls" role="group" aria-label="Substitution model"><button class="on" data-m="JC69">JC69</button><button data-m="K80">K80</button><button data-m="HKY">HKY</button><button data-m="GTR">GTR</button>
+    <label class="inline"><input type="checkbox" id="d2g"> add +G (rate variation among sites)</label></div>
+  <div class="two">
+    <svg id="d2svg" viewBox="0 0 300 260" role="img" aria-label="Substitution rate diagram"></svg>
+    <div class="panel info"><h4 id="d2name">JC69</h4><div id="d2desc"></div></div>
+  </div>
+  <div id="d2gbox" hidden>
+    <div class="controls"><label class="inline" for="d2a">Gamma shape α: <b id="d2av">0.5</b></label><input id="d2a" type="range" min="0.1" max="5" step="0.1" value="0.5"></div>
+    <svg id="d2gamma" viewBox="0 0 640 120" role="img" aria-label="Rates at 80 sites"></svg>
+    <p class="note">Each bar is one site in the alignment. Small α: most sites are almost frozen and a few change very fast (typical of real genes, where structurally important sites are constrained). Large α: all sites change at similar rates. "+I" adds a share of sites that never change at all.</p>
+  </div>
+  <div class="takeaway">More complex models describe real DNA better, but each extra parameter has to be estimated from the same data.</div>
+</section>
+
+<section class="scene" id="d3">
+  <h3>D3. Choosing the best model</h3>
+  <p>Programs such as <b>ModelTest-NG</b> fit many models to your alignment and report how well each one fits. Below is typical output for a 1,200-site alignment of six sequences. First rank by log-likelihood (fit): which model wins? Then rank by AIC and BIC.</p>
+  <div class="controls" role="group" aria-label="Rank models by"><button data-k="lnL" class="on">Rank by log-likelihood</button><button data-k="AIC">Rank by AIC</button><button data-k="BIC">Rank by BIC</button></div>
+  <div class="two">
+    <table class="data" id="d3tab" aria-label="Model test results"></table>
+    <svg id="d3svg" viewBox="0 0 320 300" role="img" aria-label="Difference from best model"></svg>
+  </div>
+  <div class="feedback" id="d3msg" aria-live="polite"></div>
+  <p class="note">AIC = 2k − 2 lnL and BIC = k ln(n) − 2 lnL, where k is the number of free parameters (including the 9 branch lengths) and n is the number of sites. Lower is better for both. BIC penalises extra parameters more heavily, so it often picks a simpler model than AIC.</p>
+  <div class="takeaway">The best model is not the most complex one. It is the one that fits well without unnecessary parameters, judged by AIC or BIC.</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<h2 id="quiz"><span class="tag">?</span>Check what you remember</h2>
+<section class="scene quiz">
+  <p>Try these from memory, without scrolling back. It's fine to get one wrong: you'll see why.</p>
+  <div id="quizbox"></div>
+  <p class="score" id="quizscore" aria-live="polite"></p>
+</section>
+
+<section class="scene">
+  <h3>Next: from genes to genomes</h3>
+  <p>You now know how a tree is built, rooted, tested and modelled. <a href="page2-genes-to-genomes.html">Page 2</a> asks which DNA to compare (single genes, MLST, core genomes or SNPs), and <a href="page3-workflows.html">Page 3</a> walks through the workflows you will run in the practical.</p>
+</section>
+</main>
+<footer>Phylogenetics interactive, Page 1 of 3. Prepared for the Cardiff University phylogenetics practical. All sequences on this page are invented for teaching. <a href="https://peter-kille.github.io/Bioinformatics_TrainingWeb/4.1_phylogentics_phylogenomics.html">Return to practical 4.1: Phylogenetics and Phylogenomics</a>.</footer>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const SVGNS="http://www.w3.org/2000/svg";
+const $=s=>document.querySelector(s);
+const REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function el(tag,attrs={},parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function txt(parent,x,y,s,attrs={}){const t=el("text",Object.assign({x,y},attrs),parent);t.textContent=s;return t;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+function tip(e,s){const t=el("title",{},e);t.textContent=s;}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let R=rng(20261212);
+const BCOL={A:"#2e8b57",C:"#2f6fd0",G:"#c98a00",T:"#c8413c"};
+const SCOL={A:"#7b3fb5",B:"#b5408f",C:"#1f8a8a",D:"#2f62c0",E:"#c06a1a",O:"#666"};
+function keyClick(e,fn){e.setAttribute("tabindex","0");e.setAttribute("role","button");e.addEventListener("click",fn);e.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();fn(ev);}});}
+
+/* ---------- the dataset ---------- */
+const ANC="ATGGCTAAACGTCTGACCGAATTC";
+const MUTS={O:[0,5,13,20],X:[3,17],Y1:[8,22],Y2:[1,11],Z:[6,15],A:[10,19],B:[2],C:[9,10],D:[14],E:[4,18,21]};
+const TS={A:"G",G:"A",C:"T",T:"C"};
+function N(id,len,children=[]){return{id,len,children};}
+function fullTree(){return N("root",0,[N("O",4),N("X",2,[N("Y1",2,[N("A",2),N("B",1)]),N("Y2",2,[N("C",2),N("Z",2,[N("D",1),N("E",3)])])])]);}
+function ingroupTree(){const t=fullTree().children[1];t.len=0;return t;}
+const SEQ={},BMUT={};
+(function walk(n,seq){const s=seq.split("");BMUT[n.id]=[];(MUTS[n.id]||[]).forEach(p=>{const f=s[p],t=TS[f];s[p]=t;BMUT[n.id].push({pos:p,from:f,to:t});});SEQ[n.id]=s.join("");n.children.forEach(c=>walk(c,SEQ[n.id]));})(fullTree(),ANC);
+const SP=["A","B","C","D","E","O"], ING=["A","B","C","D","E"];
+const LBL={A:"PAO1",B:"PA14",C:"Pput",D:"Pflu",E:"Psyr",O:"Ecoli"};
+const LB=x=>LBL[x]||x;
+const G=c=>"("+c.split("").map(LB).join(", ")+")";
+const BRANCHNAME={O:"Ecoli",X:"the common ancestor of all five Pseudomonas strains",Y1:"the P. aeruginosa lineage (PAO1+PA14)",Y2:"the P. fluorescens lineage (Pput+Pflu+Psyr)",Z:"the Pflu+Psyr lineage",A:"PAO1",B:"PA14",C:"Pput",D:"Pflu",E:"Psyr"};
+
+/* ---------- tree utilities ---------- */
+const isLeaf=n=>!n.children.length;
+function leaves(t){return isLeaf(t)?[t]:t.children.flatMap(leaves);}
+function leafNames(t){return leaves(t).map(n=>n.id).sort();}
+function allNodes(t){return[t,...t.children.flatMap(allNodes)];}
+function clone(t){return{id:t.id,len:t.len,children:t.children.map(clone)};}
+function clades(t){const out=[];(function f(n,root){if(!isLeaf(n)){if(!root)out.push(leafNames(n).join(""));n.children.forEach(c=>f(c,false));}})(t,true);return out;}
+function splits(t,all){/* unrooted bipartitions, normalised to side without all[0] */const s=new Set();clades(t).forEach(c=>{let side=c.split("");if(side.includes(all[0]))side=all.filter(x=>!side.includes(x));if(side.length>1&&side.length<all.length-1)s.add(side.sort().join(""));});return s;}
+function newick(t){return isLeaf(t)?t.id:"("+t.children.map(newick).join(",")+")";}
+function depthOf(t,lengths){const d={};(function f(n,x){d[n.id]=x;n.children.forEach(c=>f(c,x+(lengths?c.len:1)));})(t,0);return d;}
+
+function rectLayout(t,W,H,o={}){
+  const lengths=o.lengths!==false, pad=Object.assign({l:20,r:40,t:18,b:18},o.pad||{});pad.r=Math.max(pad.r,58);
+  const d=depthOf(t,lengths);let maxd=Math.max(...Object.values(d));
+  if(!lengths){/* cladogram: leaves aligned */const h={};(function f(n){h[n.id]=isLeaf(n)?0:1+Math.max(...n.children.map(f));return h[n.id];})(t);maxd=h[t.id];for(const k in h)d[k]=maxd-h[k];}
+  const sx=(W-pad.l-pad.r)/(maxd||1), L=leaves(t), dy=(H-pad.t-pad.b)/Math.max(1,L.length-1);
+  const pos={};let i=0;
+  (function place(n){if(isLeaf(n)){pos[n.id]={x:pad.l+d[n.id]*sx,y:pad.t+dy*(i++)};}else{n.children.forEach(place);const ys=n.children.map(c=>pos[c.id].y);pos[n.id]={x:pad.l+d[n.id]*sx,y:(Math.min(...ys)+Math.max(...ys))/2};}})(t);
+  return{pos,sx};
+}
+function drawRect(svg,t,pos,o={}){
+  const g=el("g",{},svg);
+  if(o.rootStub){const p=pos[t.id];el("path",{d:`M${p.x-14},${p.y}H${p.x}`,class:"branch"},g);}
+  allNodes(t).forEach(n=>n.children.forEach(c=>{const p=pos[n.id],q=pos[c.id];el("path",{d:`M${p.x},${p.y}V${q.y}H${q.x}`,class:"branch"+(o.branchClass?" "+(o.branchClass(c)||""):"")},g);}));
+  allNodes(t).forEach(n=>{const p=pos[n.id];
+    if(isLeaf(n)){txt(g,p.x+6,p.y+5,o.leafText?o.leafText(n):LB(n.id),{class:"leaf",fill:SCOL[n.id]||"#333"});}
+    else{
+      if(o.onNode){const c=el("circle",{cx:p.x,cy:p.y,r:9,class:"node-hit","aria-label":o.nodeAria?o.nodeAria(n):"Rotate node"},g);keyClick(c,()=>o.onNode(n));}
+      else if(!o.noDots)el("circle",{cx:p.x,cy:p.y,r:3,class:"node-dot"},g);
+      if(o.nodeText){const s=o.nodeText(n);if(s!=null&&s!=="")txt(g,p.x-5,p.y-7,s,{class:"nodelabel","text-anchor":"end"});}
+    }});
+  return g;
+}
+function easeAnim(from,to,dur,draw){if(REDUCED||dur<=0){draw(to);return;}const t0=performance.now();(function step(now){let k=Math.min(1,(now-t0)/dur);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;const p={};for(const id in to){const a=from[id]||to[id],b=to[id];p[id]={x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k};}draw(p);if(k<1)requestAnimationFrame(step);})(t0);}
+
+/* unrooted graph tools */
+function toGraph(t){const g={};const add=(a,b,l)=>{(g[a]=g[a]||[]).push({to:b,len:l});(g[b]=g[b]||[]).push({to:a,len:l});};
+  (function f(n){n.children.forEach(c=>{add(n.id,c.id,c.len);f(c);});})(t);
+  if(t.children.length===2){const[a,b]=t.children,r=t.id;delete g[r];g[a.id]=g[a.id].filter(e=>e.to!==r);g[b.id]=g[b.id].filter(e=>e.to!==r);add(a.id,b.id,a.len+b.len);}
+  return g;}
+function buildFrom(g,n,from,len){return N(n,len,g[n].filter(e=>e.to!==from).map(e=>buildFrom(g,e.to,n,e.len)));}
+function rootOnEdge(g,u,v,frac=.5){const L=g[u].find(e=>e.to===v).len;return N("R",0,[buildFrom(g,u,v,L*frac),buildFrom(g,v,u,L*(1-frac))]);}
+function rootAtNode(g,n){return buildFrom(g,n,null,0);}
+function rootSplit(t){return t.children.map(c=>leafNames(c).join("")).sort((a,b)=>a.length-b.length||a.localeCompare(b));}
+function midpoint(g){
+  const ls=Object.keys(g).filter(k=>g[k].length===1);
+  const dist=s=>{const d={[s]:0},prev={},st=[s];while(st.length){const n=st.pop();g[n].forEach(e=>{if(!(e.to in d)){d[e.to]=d[n]+e.len;prev[e.to]=n;st.push(e.to);}});}return{d,prev};};
+  let best={len:-1};ls.forEach(a=>{const r=dist(a);ls.forEach(b=>{if(r.d[b]>best.len+1e-9)best={a,b,len:r.d[b],prev:r.prev,d:r.d};});});
+  const path=[best.b];while(path[path.length-1]!==best.a)path.push(best.prev[path[path.length-1]]);path.reverse();
+  const half=best.len/2,d=best.d;
+  for(let i=0;i<path.length-1;i++){const u=path[i],v=path[i+1];if(d[v]>=half-1e-9){return{tree:rootOnEdge(g,u,v,(half-d[u])/(d[v]-d[u])),a:best.a,b:best.b,len:best.len};}}
+}
+function unrootedLayout(t,W,H,pad=34){
+  const pos={},nl=n=>leaves(n).length;pos[t.id]={x:0,y:0};
+  (function f(n,a0,a1){let a=a0;const tot=nl(n);n.children.forEach(c=>{const w=(a1-a0)*nl(c)/tot,mid=a+w/2,p=pos[n.id],L=Math.max(c.len,.35);pos[c.id]={x:p.x+L*Math.cos(mid),y:p.y+L*Math.sin(mid)};f(c,a,a+w);a+=w;});})(t,0,2*Math.PI);
+  const xs=Object.values(pos).map(p=>p.x),ys=Object.values(pos).map(p=>p.y);
+  const mnx=Math.min(...xs),mxx=Math.max(...xs),mny=Math.min(...ys),mxy=Math.max(...ys);
+  const s=Math.min((W-2*pad)/(mxx-mnx||1),(H-2*pad)/(mxy-mny||1));
+  const ox=(W-(mxx-mnx)*s)/2,oy=(H-(mxy-mny)*s)/2;
+  for(const k in pos)pos[k]={x:ox+(pos[k].x-mnx)*s,y:oy+(pos[k].y-mny)*s};
+  return pos;
+}
+function drawUnrooted(svg,t,pos,o={}){
+  const g=el("g",{},svg);
+  allNodes(t).forEach(n=>n.children.forEach(c=>{const p=pos[n.id],q=pos[c.id];
+    if(o.onEdge){const h=el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,class:"edge-hit","aria-label":"Root on this branch"},g);keyClick(h,()=>o.onEdge(n.id,c.id));}
+    el("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,class:"branch"+(o.edgeClass?" "+(o.edgeClass(n.id,c.id)||""):"")},g);}));
+  allNodes(t).forEach(n=>{if(isLeaf(n)){const q=pos[n.id];let par=allNodes(t).find(m=>m.children.includes(n));let dx=1,dy=0;if(par){dx=q.x-pos[par.id].x;dy=q.y-pos[par.id].y;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;}
+    txt(g,q.x+dx*12,q.y+dy*12+5,LB(n.id),{class:"leaf",fill:SCOL[n.id]||"#333","text-anchor":Math.abs(dx)<.3?"middle":dx>0?"start":"end"});}});
+  return g;
+}
+function circLayout(t,W,H,pad=30){
+  const L=leaves(t),ang={},d=depthOf(t,true),maxd=Math.max(...Object.values(d));
+  L.forEach((l,i)=>ang[l.id]=-Math.PI/2+i*2*Math.PI/L.length);
+  (function f(n){if(!isLeaf(n)){n.children.forEach(f);const a=n.children.map(c=>ang[c.id]);ang[n.id]=(Math.min(...a)+Math.max(...a))/2;}})(t);
+  const r=(Math.min(W,H)/2-pad)/maxd,cx=W/2,cy=H/2;return{ang,rad:id=>d[id]*r,cx,cy};
+}
+function drawCirc(svg,t,lay){
+  const g=el("g",{},svg),P=(rr,a)=>[lay.cx+rr*Math.cos(a),lay.cy+rr*Math.sin(a)];
+  allNodes(t).forEach(n=>{if(isLeaf(n))return;const rp=lay.rad(n.id);
+    const as=n.children.map(c=>lay.ang[c.id]),a1=Math.min(...as),a2=Math.max(...as);
+    if(rp>0){const[x1,y1]=P(rp,a1),[x2,y2]=P(rp,a2);el("path",{d:`M${x1},${y1}A${rp},${rp} 0 ${a2-a1>Math.PI?1:0} 1 ${x2},${y2}`,class:"branch"},g);}
+    n.children.forEach(c=>{const a=lay.ang[c.id],[x1,y1]=P(rp,a),[x2,y2]=P(lay.rad(c.id),a);el("line",{x1,y1,x2,y2,class:"branch"},g);});});
+  leaves(t).forEach(l=>{const a=lay.ang[l.id],[x,y]=P(lay.rad(l.id)+14,a);txt(g,x,y+5,LB(l.id),{class:"leaf",fill:SCOL[l.id],"text-anchor":Math.abs(Math.cos(a))<.3?"middle":Math.cos(a)>0?"start":"end"});});
+}
+
+/* alignment table */
+function alnTable(container,rows,o={}){
+  const tb=document.createElement("table");tb.className="aln";const L=rows[0].seq.length;
+  const hr=document.createElement("tr");hr.appendChild(Object.assign(document.createElement("th"),{className:"name"}));
+  for(let i=0;i<L;i++){const th=document.createElement("th");th.textContent=o.colLabels?o.colLabels[i]:(i+1);if(o.colClass)th.className=o.colClass(i);if(o.onCol){th.classList.add("col");th.setAttribute("tabindex","0");th.setAttribute("role","button");th.setAttribute("aria-label","Column "+(i+1));th.addEventListener("click",()=>o.onCol(i));th.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();o.onCol(i);}});}hr.appendChild(th);}
+  tb.appendChild(hr);
+  rows.forEach(r=>{const tr=document.createElement("tr");const nm=document.createElement("td");nm.className="name";nm.textContent=LB(r.name);nm.style.color=SCOL[r.name]||"#333";tr.appendChild(nm);
+    for(let i=0;i<L;i++){const td=document.createElement("td");const b=r.seq[i];td.textContent=b;td.className="b b"+b+(o.cellClass?" "+o.cellClass(r.name,i):"");tr.appendChild(td);}tb.appendChild(tr);});
+  clear(container);container.appendChild(tb);return tb;
+}
+
+/* ================= A1 ================= */
+(function(){
+  const svg=$("#a1svg"),log=$("#a1log"),T=fullTree(),W=440,H=300;
+  const {pos,sx}=rectLayout(T,W,H,{pad:{l:30,r:40,t:24,b:24}});
+  const d=depthOf(T,true),maxd=Math.max(...Object.values(d));
+  let t=0,playing=false,raf=null,shown=new Set();
+  function draw(){clear(svg);const g=el("g",{},svg);
+    const p0=pos[T.id];el("path",{d:`M${p0.x-16},${p0.y}H${p0.x}`,class:"branch"},g);
+    txt(g,p0.x-18,p0.y+18,"ancestor",{"font-size":11,fill:"#666"});
+    allNodes(T).forEach(n=>n.children.forEach(c=>{
+      if(t<d[n.id])return;const p=pos[n.id],q=pos[c.id];
+      const reach=Math.min(d[c.id],t);const x=p.x+(reach-d[n.id])*sx;
+      el("path",{d:`M${p.x},${p.y}V${q.y}H${x}`,class:"branch"},g);
+      BMUT[c.id].forEach((m,j)=>{const at=d[n.id]+j+.5;if(t>=at){const mx=p.x+(j+.5)*sx;const c1=el("circle",{cx:mx,cy:q.y,r:6,fill:BCOL[m.to],stroke:"#fff","stroke-width":1.5},g);tip(c1,`Position ${m.pos+1}: ${m.from} → ${m.to} (on the branch to ${BRANCHNAME[c.id]})`);
+        const key=c.id+m.pos;if(!shown.has(key)){shown.add(key);const div=document.createElement("div");div.textContent=`Pos ${m.pos+1}: ${m.from}→${m.to}  on the branch to ${BRANCHNAME[c.id]}`;log.appendChild(div);log.scrollTop=log.scrollHeight;}}});
+      if(isLeaf(c)&&t>=d[c.id])txt(g,q.x+8,q.y+5,LB(c.id),{class:"leaf",fill:SCOL[c.id]});
+    }));
+    if(t>=maxd)showAln();
+  }
+  function showAln(){alnTable($("#a1aln"),[{name:"Ancestor",seq:ANC},...SP.map(s=>({name:s,seq:SEQ[s]}))],{cellClass:(n,i)=>n!=="Ancestor"&&SEQ[n][i]===ANC[i]?"fade":""});
+    if(!$("#a1aln").querySelector("p")){const p=document.createElement("p");p.className="note";p.textContent="Today's sequences, with bases that still match the ancestor faded. Each bright base is a change some ancestor passed on.";$("#a1aln").appendChild(p);}}
+  function frame(ts){if(!playing)return;if(frame.last==null)frame.last=ts;t=Math.min(maxd,t+(ts-frame.last)/1000*1.1);frame.last=ts;draw();if(t<maxd)raf=requestAnimationFrame(frame);else{playing=false;$("#a1play").textContent="Play";}}
+  $("#a1play").addEventListener("click",()=>{if(t>=maxd)reset();if(REDUCED){t=maxd;draw();return;}playing=!playing;$("#a1play").textContent=playing?"Pause":"Play";frame.last=null;if(playing)raf=requestAnimationFrame(frame);});
+  function reset(){playing=false;cancelAnimationFrame(raf);t=0;shown.clear();log.textContent="";clear($("#a1aln"));$("#a1play").textContent="Play";draw();}
+  $("#a1reset").addEventListener("click",reset);draw();
+})();
+
+/* ================= A2 ================= */
+(function(){
+  const box=$("#a2aln"),msg=$("#a2msg");let sel=null;
+  const inf=i=>{const c={};ING.forEach(s=>c[SEQ[s][i]]=(c[SEQ[s][i]]||0)+1);return Object.values(c).filter(v=>v>=2).length>=2;};
+  function groupsAt(i){const g={};ING.forEach(s=>{(g[SEQ[s][i]]=g[SEQ[s][i]]||[]).push(s);});return g;}
+  function render(){alnTable(box,ING.map(s=>({name:s,seq:SEQ[s]})),{onCol:i=>{sel=i;render();describe(i);},colClass:i=>(inf(i)?"inf":"")+(i===sel?" sel":""),
+    cellClass:(n,i)=>{if(sel==null)return"";const g=groupsAt(sel),grp=g[SEQ[n][sel]];return i===sel?(inf(sel)&&grp.length>1?"ring":""):"fade";}});}
+  function describe(i){const g=groupsAt(i),parts=Object.entries(g).map(([b,s])=>`${s.map(LB).join(", ")} ${s.length>1?"have":"has"} ${b}`);
+    const shared=inf(i)?Object.values(g).filter(s=>s.length>=2).map(s=>s.map(LB).join("+")):[];
+    let extra=shared.length?` Shared group: ${shared.join(" and ")}.`:Object.keys(g).length===1?" Every species is the same here, so this column tells us nothing about grouping.":" Only one species differs, so this change tells us about that branch, not about grouping.";
+    if(i===10)extra+=" Odd one: PAO1 and Pput share a change here that no other column supports. Keep it in mind for Part C.";
+    msg.textContent=`Column ${i+1}: ${parts.join("; ")}.${extra}`;}
+  render();
+})();
+
+/* ================= A3 ================= */
+(function(){
+  const chips=$("#a3chips"),mat=$("#a3mat"),svg=$("#a3svg"),msg=$("#a3msg");
+  let clusters,hist,sel;
+  const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])n++;return n;};
+  const dist=(c1,c2)=>{const l1=leafNames(c1.t),l2=leafNames(c2.t);let s=0;l1.forEach(a=>l2.forEach(b=>s+=diff(SEQ[a],SEQ[b])));return s/(l1.length*l2.length);};
+  const label=t=>isLeaf(t)?LB(t.id):"("+t.children.map(label).join(",")+")";
+  function reset(){clusters=ING.map(s=>({t:N(s,0),h:0}));hist=[];sel=[];msg.textContent="";msg.className="feedback";render();}
+  function render(){
+    clear(chips);clusters.forEach((c,i)=>{const b=document.createElement("button");b.className="chip"+(sel.includes(i)?" sel":"");b.textContent=label(c.t);b.setAttribute("aria-pressed",sel.includes(i));b.addEventListener("click",()=>pick(i));chips.appendChild(b);});
+    mat.innerHTML="";if(clusters.length>1){const hr=mat.insertRow();hr.insertCell().outerHTML="<th></th>";clusters.forEach(c=>{const th=document.createElement("th");th.textContent=label(c.t);hr.appendChild(th);});
+      let mn=Infinity;clusters.forEach((a,i)=>clusters.forEach((b,j)=>{if(i<j)mn=Math.min(mn,dist(a,b));}));
+      clusters.forEach((a,i)=>{const r=mat.insertRow();const th=document.createElement("th");th.textContent=label(a.t);r.appendChild(th);clusters.forEach((b,j)=>{const td=r.insertCell();if(j<i){const v=dist(a,b);td.textContent=Number.isInteger(v)?v:v.toFixed(1);if(Math.abs(v-mn)<1e-9){td.style.background="#ffe08a";td.style.fontWeight="700";}}});});}
+    drawForest();
+  }
+  function drawForest(){clear(svg);const W=380,H=220,pad=24,step=58;const order=clusters.flatMap(c=>leaves(c.t).map(l=>l.id));const dy=(H-2*pad)/(order.length-1);const pos={};
+    const maxH=4,xOf=h=>W-60-h*step;
+    clusters.forEach(c=>{(function f(n,h){if(isLeaf(n)){pos[n.id+"_"]={x:xOf(0),y:pad+order.indexOf(n.id)*dy};return{y:pos[n.id+"_"].y,h:0};}
+      const r=n.children.map(ch=>f(ch,0));const hh=n._h;const x=xOf(hh),y=(Math.min(...r.map(z=>z.y))+Math.max(...r.map(z=>z.y)))/2;
+      r.forEach((z,k)=>{const cx=xOf(n.children[k]._h||0);el("path",{d:`M${x},${y}V${z.y}H${cx}`,class:"branch"},svg);});return{y,h:hh};})(c.t,0);});
+    order.forEach(s=>txt(svg,xOf(0)+8,pad+order.indexOf(s)*dy+5,LB(s),{class:"leaf",fill:SCOL[s]}));
+  }
+  function pick(i){if(sel.includes(i)){sel=sel.filter(x=>x!==i);render();return;}sel.push(i);if(sel.length<2){render();return;}
+    const[a,b]=sel.map(k=>clusters[k]);const v=dist(a,b);let mn=Infinity;clusters.forEach((x,p)=>clusters.forEach((y,q)=>{if(p<q)mn=Math.min(mn,dist(x,y));}));
+    hist.push(clusters.map(c=>c));const t=N("n"+hist.length,0,[a.t,b.t]);t._h=Math.max(a.t._h||0,b.t._h||0)+1;
+    clusters=clusters.filter((c,k)=>!sel.includes(k));clusters.push({t});sel=[];
+    if(clusters.length===1){const ok=[...splits(t,ING)].sort().join()===[...splits(ingroupTree(),ING)].sort().join();
+      msg.className="feedback "+(ok?"good":"bad");msg.textContent=ok?"Well done: your tree matches the true tree. The two P. aeruginosa strains form one group, and Pput, Pflu and Psyr the other, with Pflu and Psyr closest.":"Not quite: this tree groups species differently from the true tree. Press Undo and always join the pair with the smallest number of differences.";}
+    else{msg.className="feedback "+(Math.abs(v-mn)<1e-9?"good":"bad");msg.textContent=Math.abs(v-mn)<1e-9?`Good choice: ${label(t)} were the most similar pair (${Number.isInteger(v)?v:v.toFixed(1)} differences).`:`Careful: another pair had fewer differences (${Number.isInteger(mn)?mn:mn.toFixed(1)}). You can Undo.`;}
+    render();}
+  $("#a3undo").addEventListener("click",()=>{if(hist.length){clusters=hist.pop();sel=[];msg.textContent="";render();}});
+  $("#a3reset").addEventListener("click",reset);reset();
+})();
+
+/* ================= A4 ================= */
+(function(){
+  const svg=$("#a4svg"),info=$("#a4info"),T=fullTree();
+  const {pos,sx}=rectLayout(T,420,300,{pad:{l:40,r:50,t:20,b:60}});
+  const g=drawRect(svg,T,pos,{rootStub:true});
+  const say=s=>()=>{info.innerHTML=s;};
+  function hot(e,s){e.style.cursor="help";e.setAttribute("tabindex","0");["mouseenter","focus","click"].forEach(ev=>e.addEventListener(ev,say(s)));}
+  allNodes(T).forEach(n=>n.children.forEach(c=>{const p=pos[n.id],q=pos[c.id];const h=el("path",{d:`M${p.x},${q.y}H${q.x}`,stroke:"transparent","stroke-width":14,fill:"none"},svg);
+    hot(h,`<b>Branch</b> leading to ${BRANCHNAME[c.id]}. Its length is ${c.len} change${c.len>1?"s":""} (${(c.len/24).toFixed(3)} substitutions per site). Long branches mean more change.`);}));
+  allNodes(T).forEach(n=>{const p=pos[n.id];if(isLeaf(n)){const r=el("rect",{x:p.x+2,y:p.y-11,width:24,height:22,fill:"transparent"},svg);hot(r,`<b>Tip (leaf): ${LB(n.id)}</b>. A sequence we actually sampled today. Sequence: <span class="mono">${SEQ[n.id]}</span>`);}
+    else if(n.id!=="root"){const c=el("circle",{cx:p.x,cy:p.y,r:8,fill:"#fff",stroke:"var(--accent)","stroke-width":2},svg);hot(c,`<b>Internal node</b>: the hypothetical common ancestor of ${leafNames(n).map(LB).join(", ")}. We never sample it; we infer it. Its reconstructed sequence: <span class="mono">${SEQ[n.id]}</span>`);}});
+  const pr=pos.root;const rc=el("circle",{cx:pr.x,cy:pr.y,r:9,fill:"var(--accent)"},svg);hot(rc,"<b>Root</b>: the common ancestor of everything in the tree. Here it is placed using the outgroup Ecoli (Part B). Time runs from the root towards the tips.");
+  txt(svg,pr.x-14,pr.y+22,"root",{"font-size":12,fill:"var(--accent)","text-anchor":"middle"});
+  const y=270,x0=40,len=(24*0.1)*sx;/* 0.1 subs/site = 2.4 changes */
+  const sb=el("g",{},svg);el("path",{d:`M${x0},${y}H${x0+len}M${x0},${y-5}V${y+5}M${x0+len},${y-5}V${y+5}`,stroke:"#333","stroke-width":2},sb);txt(sb,x0+len/2,y+20,"0.1",{"text-anchor":"middle","font-size":13});
+  const sh=el("rect",{x:x0-6,y:y-12,width:len+12,height:38,fill:"transparent"},svg);hot(sh,"<b>Scale bar</b>: this length of branch equals 0.1 substitutions per site, i.e. about 1 change in every 10 bases. It is not time, unless the tree has been calibrated with a molecular clock.");
+})();
+
+/* ================= A5 ================= */
+(function(){
+  const svg=$("#a5svg");let T=ingroupTree(),count=0;const base=[...splits(ingroupTree(),ING)].sort().join();
+  let pos=rectLayout(T,420,240,{lengths:false,pad:{l:40,r:40}}).pos;
+  function groupsText(t){return clades(t).filter(c=>c.length<5).map(G).sort().join("  ");}
+  function draw(p){clear(svg);drawRect(svg,T,p,{rootStub:true,onNode:rotate,nodeAria:n=>"Rotate node above "+leafNames(n).map(LB).join(", ")});}
+  function rotate(n){const node=allNodes(T).find(m=>m.id===n.id);node.children.reverse();count++;const np=rectLayout(T,420,240,{lengths:false,pad:{l:40,r:40}}).pos;easeAnim(pos,np,500,draw);pos=np;update();}
+  function update(){$("#a5count").textContent=count;$("#a5groups").textContent=groupsText(T);const same=[...splits(T,ING)].sort().join()===base;$("#a5changed").textContent=same?"No":"Yes";}
+  $("#a5shuffle").addEventListener("click",()=>{allNodes(T).forEach(n=>{if(!isLeaf(n)&&R()<.6){n.children.reverse();count++;}});const np=rectLayout(T,420,240,{lengths:false,pad:{l:40,r:40}}).pos;easeAnim(pos,np,600,draw);pos=np;update();});
+  $("#a5reset").addEventListener("click",()=>{T=ingroupTree();count=0;pos=rectLayout(T,420,240,{lengths:false,pad:{l:40,r:40}}).pos;draw(pos);update();});
+  draw(pos);update();
+  /* challenge */
+  const P=(s)=>{/* parse simple newick */let i=0;function node(){if(s[i]==="("){i++;const ch=[node()];while(s[i]===","){i++;ch.push(node());}i++;return N("n"+i,1,ch);}const id=s[i++];return N(id,1);}return node();};
+  const pairs=[["((A,B),(C,(D,E)))","(((E,D),C),(B,A))",true],["((A,B),(C,(D,E)))","((A,C),(B,(D,E)))",false],["((A,B),(C,(D,E)))","(((D,E),C),(A,B))",true],["((A,B),(C,(D,E)))","((B,A),(D,(C,E)))",false]];
+  let round=0;
+  function show(){const[l,r]=pairs[round];[["#a5l",l],["#a5r",r]].forEach(([id,nw])=>{const s=$(id);clear(s);const t=P(nw);drawRect(s,t,rectLayout(t,220,170,{lengths:false,pad:{l:20,r:30}}).pos,{rootStub:true});});$("#a5msg").textContent="";$("#a5round").textContent=`Pair ${round+1} of ${pairs.length}`;}
+  function answer(same){const p=pairs[round];const ok=same===p[2];const m=$("#a5msg");m.className="feedback "+(ok?"good":"bad");
+    m.textContent=(ok?"Correct. ":"Not this time. ")+(p[2]?"Only nodes were rotated: both trees contain (PAO1, PA14), (Pflu, Psyr) and (Pput, Pflu, Psyr).":"The groups differ: compare which species share an immediate common ancestor in each tree.");}
+  $("#a5same").addEventListener("click",()=>answer(true));$("#a5diff").addEventListener("click",()=>answer(false));
+  $("#a5next").addEventListener("click",()=>{round=(round+1)%pairs.length;show();});show();
+})();
+
+/* ================= A6 ================= */
+(function(){
+  const svg=$("#a6svg"),T=fullTree();
+  function view(v){clear(svg);document.querySelectorAll("#a6 [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+    if(v==="rect")drawRect(svg,T,rectLayout(T,420,320,{pad:{l:40,r:50,t:30,b:30}}).pos,{rootStub:true});
+    else if(v==="circ")drawCirc(svg,T,circLayout(T,420,320));
+    else{const g=toGraph(T);const t=rootAtNode(g,"X");drawUnrooted(svg,t,unrootedLayout(t,420,320));}}
+  document.querySelectorAll("#a6 [data-v]").forEach(b=>b.addEventListener("click",()=>view(b.dataset.v)));view("rect");
+})();
+
+/* ================= B1 ================= */
+(function(){
+  const g=toGraph(ingroupTree()),U=rootAtNode(g,"Y2"),pos=unrootedLayout(U,320,260);let chosen=null;
+  const trueSplit=["AB","CDE"].join("|");
+  function drawU(){clear($("#b1u"));drawUnrooted($("#b1u"),U,pos,{onEdge:(a,b)=>{chosen=[a,b];drawU();drawR();},edgeClass:(a,b)=>chosen&&((chosen[0]===a&&chosen[1]===b))?"hi":""});
+    if(chosen){const p=pos[chosen[0]],q=pos[chosen[1]];el("circle",{cx:(p.x+q.x)/2,cy:(p.y+q.y)/2,r:7,fill:"var(--accent)"},$("#b1u"));}}
+  function drawR(){const s=$("#b1r");clear(s);if(!chosen){txt(s,160,130,"Click a branch on the left",{"text-anchor":"middle",fill:"#888"});return;}
+    const t=rootOnEdge(g,chosen[0],chosen[1]);t.children.sort((a,b)=>leaves(a).length-leaves(b).length);
+    drawRect(s,t,rectLayout(t,320,260,{lengths:false,pad:{l:30,r:40}}).pos,{rootStub:true});
+    const sp=rootSplit(t),first=sp[0].split("");const m=$("#b1msg");
+    const ok=sp.join("|")===trueSplit;m.className="feedback "+(ok?"good":"");
+    m.textContent=(first.length===1?`Rooted here, ${LB(first[0])} branches off first and looks like the "oldest" lineage, with all the others forming one group.`:`Rooted here, the first split is between ${G(sp[0])} and ${G(sp[1])}.`)+(ok?" This happens to be the true root.":" Is this the true history? Without more information, we cannot tell.");}
+  drawU();drawR();
+})();
+
+/* ================= B2 ================= */
+(function(){
+  const g=toGraph(fullTree()),U=rootAtNode(g,"Y2"),pos=unrootedLayout(U,320,260);
+  function reset(){clear($("#b2u"));drawUnrooted($("#b2u"),U,pos,{edgeClass:()=>""});const s=$("#b2r");clear(s);txt(s,160,130,"Press the button to root",{"text-anchor":"middle",fill:"#888"});$("#b2msg").textContent="";}
+  $("#b2go").addEventListener("click",()=>{clear($("#b2u"));const nb=g.O[0].to;drawUnrooted($("#b2u"),U,pos,{edgeClass:(a,b)=>(a==="O"||b==="O")?"hi":""});
+    const p=pos.O,q=pos[nb];el("circle",{cx:(p.x+q.x)/2,cy:(p.y+q.y)/2,r:7,fill:"var(--accent)"},$("#b2u"));
+    const t=rootOnEdge(g,"O",nb);const s=$("#b2r");clear(s);const lp=rectLayout(t,320,260,{pad:{l:30,r:40}}).pos;
+    drawRect(s,t,lp,{rootStub:true});const m=$("#b2msg");m.className="feedback good";
+    m.textContent="Rooted on Ecoli. Now the tree has direction: the ancestor of the five Pseudomonas strains split into the P. aeruginosa lineage (PAO1, PA14) and the P. fluorescens lineage, within which Pflu and Psyr separated most recently. This matches the true history.";});
+  $("#b2reset").addEventListener("click",reset);reset();
+})();
+
+/* ================= B3 ================= */
+(function(){
+  const svg=$("#b3svg");
+  function run(eLen){const t=ingroupTree();allNodes(t).find(n=>n.id==="E").len=eLen;const g=toGraph(t);const mp=midpoint(g);const rt=mp.tree;rt.children.sort((a,b)=>leaves(a).length-leaves(b).length);
+    clear(svg);const lp=rectLayout(rt,440,240,{pad:{l:30,r:50,t:24,b:24}}).pos;drawRect(svg,rt,lp,{rootStub:true});
+    const ok=rootSplit(rt).join("|")==="AB|CDE";const m=$("#b3msg");m.className="feedback "+(ok?"good":"bad");
+    m.textContent=`Longest path: ${LB(mp.a)} to ${LB(mp.b)}, ${mp.len} changes, so the root goes ${mp.len/2} changes from each end. `+(ok?"The root falls between the P. aeruginosa strains and the P. fluorescens lineage: correct.":`Now the root falls in the wrong place, splitting ${rootSplit(rt).map(G).join(" from ")}. Psyr's fast evolution has pulled the midpoint along its branch.`);}
+  $("#b3s").addEventListener("input",e=>{$("#b3v").textContent=e.target.value;run(+e.target.value);});run(3);
+})();
+
+/* ================= C: neighbour joining & bootstrap ================= */
+function njTree(names,D,rand){
+  let nodes=names.map(n=>N(n,0)),d=D.map(r=>r.slice()),id=0;
+  while(nodes.length>2){const n=nodes.length,r=d.map(row=>row.reduce((a,b)=>a+b,0));let best=Infinity,cand=[];
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const q=(n-2)*d[i][j]-r[i]-r[j];if(q<best-1e-9){best=q;cand=[[i,j]];}else if(Math.abs(q-best)<=1e-9)cand.push([i,j]);}
+    const[bi,bj]=cand[Math.floor((rand?rand():0)*cand.length)];
+    const li=n>2?.5*d[bi][bj]+(r[bi]-r[bj])/(2*(n-2)):d[bi][bj]/2;nodes[bi].len=Math.max(0,li);nodes[bj].len=Math.max(0,d[bi][bj]-li);
+    const u=N("n"+(id++),0,[nodes[bi],nodes[bj]]);const keep=[];for(let k=0;k<n;k++)if(k!==bi&&k!==bj)keep.push(k);
+    const nd=keep.map(a=>keep.map(b=>d[a][b]));const row=keep.map(k=>.5*(d[bi][k]+d[bj][k]-d[bi][bj]));nd.forEach((rw,k)=>rw.push(Math.max(0,row[k])));nd.push([...row.map(v=>Math.max(0,v)),0]);
+    nodes=[...keep.map(k=>nodes[k]),u];d=nd;}
+  nodes[1].len=Math.max(d[0][1],0);nodes[0].len=0;
+  const t=N("root",0,[nodes[0],nodes[1]]);return t;
+}
+function treeFromCols(cols,rand){const D=SP.map(a=>SP.map(b=>{let n=0;cols.forEach(i=>{if(SEQ[a][i]!==SEQ[b][i])n++;});return n/cols.length;}));
+  const t=njTree(SP,D,rand);const g=toGraph(t);/* make sure every edge has positive length for drawing */for(const k in g)g[k].forEach(e=>e.len=Math.max(e.len,.004));
+  const r=rootOnEdge(g,"O",g.O[0].to,.5);orderTree(r);return r;}
+function orderTree(t){/* consistent drawing order: O first, then by leaf count */t.children.forEach(orderTree);t.children.sort((a,b)=>{if(leafNames(a).includes("O"))return-1;if(leafNames(b).includes("O"))return 1;return leaves(a).length-leaves(b).length||leafNames(a)[0].localeCompare(leafNames(b)[0]);});}
+const ALL_COLS=[...Array(24).keys()];
+const ORIG=treeFromCols(ALL_COLS,null);
+const ORIG_CLADES=new Set(clades(ORIG).filter(c=>c.length>1&&c!=="ABCDE"));
+
+/* ================= C1 ================= */
+(function(){
+  const box=$("#c1aln"),m=$("#c1msg");
+  const drawT=(svg,t,cls)=>{clear(svg);drawRect(svg,t,rectLayout(t,300,220,{pad:{l:26,r:40}}).pos,{rootStub:true,branchClass:cls});};
+  drawT($("#c1o"),ORIG);
+  function showOrig(){alnTable(box,SP.map(s=>({name:s,seq:SEQ[s]})));drawT($("#c1r"),ORIG);m.className="feedback";m.textContent="The original alignment and its tree.";}
+  $("#c1orig").addEventListener("click",showOrig);
+  $("#c1go").addEventListener("click",()=>{const cols=ALL_COLS.map(()=>Math.floor(R()*24)).sort((a,b)=>a-b);
+    alnTable(box,SP.map(s=>({name:s,seq:cols.map(i=>SEQ[s][i]).join("")})),{colLabels:cols.map(i=>i+1)});
+    const t=treeFromCols(cols,R);drawT($("#c1r"),t,c=>{if(isLeaf(c))return"";const cl=leafNames(c).join("");return cl==="ABCDE"||ORIG_CLADES.has(cl)?"":"wrong";});
+    const counts={};cols.forEach(i=>counts[i]=(counts[i]||0)+1);const missing=24-Object.keys(counts).length;const dup=Object.entries(counts).filter(([,v])=>v>1).map(([k])=>+k+1);
+    const newCl=clades(t).filter(c=>c.length>1&&c!=="ABCDE"&&!ORIG_CLADES.has(c));
+    m.className="feedback "+(newCl.length?"bad":"good");
+    m.textContent=`${missing} original columns are missing and columns ${dup.slice(0,8).join(", ")}${dup.length>8?"…":""} appear more than once. `+(newCl.length?`This replicate's tree contains a group not in the original: ${newCl.map(G).join(", ")}.`:"This replicate recovers every group in the original tree.");});
+  showOrig();
+})();
+
+/* ================= C2 ================= */
+(function(){
+  let n=0,counts={},busy=false;const svg=$("#c2svg"),tab=$("#c2tab");
+  function draw(){clear(svg);drawRect(svg,ORIG,rectLayout(ORIG,320,230,{pad:{l:40,r:40,t:26}}).pos,{rootStub:true,nodeText:nd=>{const c=leafNames(nd).join("");if(!n||c==="ABCDE"||nd.id==="R"||c.length<2)return"";return Math.round(100*(counts[c]||0)/n)+"%";}});
+    $("#c2n").textContent=n;tab.innerHTML="<tr><th>Group</th><th>Found in</th><th>In original tree?</th></tr>";
+    Object.entries(counts).filter(([c])=>c!=="ABCDE").sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([c,v])=>{const r=tab.insertRow();r.insertCell().textContent=G(c);r.insertCell().textContent=Math.round(100*v/n)+"%";r.insertCell().textContent=ORIG_CLADES.has(c)?"yes":"no";if(c==="AC")r.style.background="var(--warn-bg)";});}
+  function add(k){if(busy)return;busy=true;let left=k;const chunk=Math.max(1,Math.ceil(k/25));
+    (function step(){for(let i=0;i<chunk&&left>0;i++,left--){const cols=ALL_COLS.map(()=>Math.floor(R()*24));const t=treeFromCols(cols,R);clades(t).forEach(c=>{if(c.length>1&&!c.includes("O"))counts[c]=(counts[c]||0)+1;});n++;}draw();if(left>0)setTimeout(step,REDUCED?0:30);else busy=false;})();}
+  document.querySelectorAll("#c2 [data-n]").forEach(b=>b.addEventListener("click",()=>add(+b.dataset.n)));
+  $("#c2reset").addEventListener("click",()=>{n=0;counts={};draw();});draw();
+})();
+
+/* ================= D1 ================= */
+(function(){
+  const chart=$("#d1chart"),grid=$("#d1grid"),S=100,MU=.004,TMAX=220;let st,playing=false,timer=null;
+  const B="ACGT";
+  function reset(){const anc=Array.from({length:S},()=>B[Math.floor(R()*4)]);st={t:0,a:anc.slice(),b:anc.slice(),hits:new Array(S).fill(0),hist:[]};playing=false;$("#d1play").textContent="Play";clearInterval(timer);drawGrid();drawChart();stats();}
+  function tick(){["a","b"].forEach(k=>{for(let i=0;i<S;i++)if(R()<MU){const cur=st[k][i];let nb;do{nb=B[Math.floor(R()*4)];}while(nb===cur);st[k][i]=nb;st.hits[i]++;}});st.t++;
+    const p=st.a.filter((x,i)=>x!==st.b[i]).length/S,actual=st.hits.reduce((a,b)=>a+b,0)/S;const jc=p<.75?-.75*Math.log(1-4*p/3):null;st.hist.push({t:st.t,p,actual,jc});}
+  function stats(){const h=st.hist[st.hist.length-1]||{p:0,actual:0,jc:0};const hidden=st.hits.filter((v,i)=>v>0&&st.a[i]===st.b[i]).length;
+    $("#d1stats").innerHTML=`<span>Real changes per site: <b>${h.actual.toFixed(2)}</b></span><span>Observed difference p: <b>${h.p.toFixed(2)}</b></span><span>Jukes–Cantor estimate: <b>${h.jc==null?"cannot correct (saturated)":h.jc.toFixed(2)}</b></span><span>Hidden-change sites: <b>${hidden}</b></span>`;}
+  function drawGrid(){clear(grid);for(let i=0;i<S;i++){const x=(i%10)*22,y=Math.floor(i/10)*22;const diff=st.a[i]!==st.b[i];const fill=diff?"var(--bT)":st.hits[i]>0?"#f0b400":"#ddd";
+    const r=el("rect",{x:x+1,y:y+1,width:20,height:20,rx:3,fill},grid);tip(r,`Site ${i+1}: ${st.hits[i]} change(s); ${diff?"different":"looks identical"}`);}}
+  function drawChart(){clear(chart);const W=420,H=260,l=44,r=12,t=14,b=36,ym=2.5;const X=v=>l+(W-l-r)*v/TMAX,Y=v=>H-b-(H-t-b)*v/ym;
+    el("line",{x1:l,y1:H-b,x2:W-r,y2:H-b,stroke:"#999"},chart);el("line",{x1:l,y1:t,x2:l,y2:H-b,stroke:"#999"},chart);
+    [0,.5,1,1.5,2,2.5].forEach(v=>{txt(chart,l-6,Y(v)+4,v,{"text-anchor":"end","font-size":11,fill:"#666"});el("line",{x1:l,y1:Y(v),x2:W-r,y2:Y(v),stroke:"#eee"},chart);});
+    txt(chart,(l+W)/2,H-6,"time",{"text-anchor":"middle","font-size":12,fill:"#666"});txt(chart,12,(t+H-b)/2,"changes per site",{"text-anchor":"middle","font-size":12,fill:"#666",transform:`rotate(-90 12 ${(t+H-b)/2})`});
+    el("line",{x1:l,y1:Y(.75),x2:W-r,y2:Y(.75),stroke:"var(--bT)","stroke-dasharray":"4 4"},chart);txt(chart,W-r-2,Y(.75)-5,"0.75 ceiling",{"text-anchor":"end","font-size":11,fill:"var(--bT)"});
+    const line=(key,col,w,dash)=>{const pts=st.hist.filter(h=>h[key]!=null&&h[key]<=ym).map(h=>`${X(h.t)},${Y(h[key])}`).join(" ");if(pts)el("polyline",{points:pts,fill:"none",stroke:col,"stroke-width":w,"stroke-dasharray":dash||""},chart);};
+    line("actual","#222",2.5);line("p","var(--bT)",2.5);line("jc","var(--bC)",2,"6 3");
+    const lg=[["#222","real changes"],["var(--bT)","observed difference"],["var(--bC)","Jukes–Cantor corrected"]];lg.forEach(([c,s],i)=>{el("rect",{x:l+10,y:t+4+i*16,width:12,height:4,fill:c},chart);txt(chart,l+28,t+10+i*16,s,{"font-size":12});});}
+  $("#d1play").addEventListener("click",()=>{if(st.t>=TMAX)reset();playing=!playing;$("#d1play").textContent=playing?"Pause":"Play";
+    if(playing){timer=setInterval(()=>{const k=REDUCED?TMAX:3;for(let i=0;i<k&&st.t<TMAX;i++)tick();drawGrid();drawChart();stats();if(st.t>=TMAX){clearInterval(timer);playing=false;$("#d1play").textContent="Play";}},40);}else clearInterval(timer);});
+  $("#d1reset").addEventListener("click",reset);reset();
+})();
+
+/* ================= D2 ================= */
+(function(){
+  const svg=$("#d2svg"),FQ={A:.35,C:.15,G:.20,T:.30};
+  const M={JC69:{rates:{AG:1,CT:1,AC:1,AT:1,CG:1,GT:1},freq:false,k:0,desc:"<b>Jukes–Cantor (1969)</b>. Every base changes to every other base at the same rate, and all four bases are equally common. Simplest model: 0 extra parameters."},
+    K80:{rates:{AG:4,CT:4,AC:1,AT:1,CG:1,GT:1},freq:false,k:1,desc:"<b>Kimura 2-parameter (1980)</b>. Transitions (A↔G, C↔T) happen faster than transversions. Adds 1 parameter: the transition/transversion ratio κ."},
+    HKY:{rates:{AG:4,CT:4,AC:1,AT:1,CG:1,GT:1},freq:true,k:4,desc:"<b>HKY (1985)</b>. As K80, but bases are not equally common (circle size). Adds base frequencies: 1 + 3 = 4 parameters."},
+    GTR:{rates:{AG:4.5,CT:5.2,AC:1.2,AT:.8,CG:1,GT:.6},freq:true,k:8,desc:"<b>General time-reversible</b>. Each of the six base pairs has its own rate, plus unequal base frequencies: 5 + 3 = 8 parameters. The most general common model."}};
+  const P={A:[60,60],G:[240,60],C:[60,200],T:[240,200]};let cur="JC69";
+  function draw(){const m=M[cur];clear(svg);
+    Object.entries(m.rates).forEach(([pr,r])=>{const[a,b]=[P[pr[0]],P[pr[1]]];const isTs=pr==="AG"||pr==="CT";const ln=el("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:isTs?"var(--accent)":"#888","stroke-width":1.5+r*2.2,"stroke-linecap":"round"},svg);tip(ln,`${pr[0]}↔${pr[1]}: relative rate ${r}`);
+      const f=(pr==="AT"||pr==="CG")?.3:.5;const mx=a[0]+(b[0]-a[0])*f,my=a[1]+(b[1]-a[1])*f;const ox=pr==="AC"?-16:pr==="GT"?16:pr==="AT"?14:pr==="CG"?14:0,oy=pr==="AG"?-12:pr==="CT"?24:pr==="AT"?-4:pr==="CG"?14:4;txt(svg,mx+ox,my+oy,r,{"text-anchor":"middle","font-size":12,fill:isTs?"var(--accent)":"#555","font-weight":700});});
+    Object.entries(P).forEach(([bs,[x,y]])=>{const rr=m.freq?16+FQ[bs]*60:26;el("circle",{cx:x,cy:y,r:rr,fill:BCOL[bs]},svg);txt(svg,x,y+7,bs,{"text-anchor":"middle",fill:"#fff","font-size":20,"font-weight":700});});
+    txt(svg,150,248,"red lines = transitions, grey = transversions",{"text-anchor":"middle","font-size":11,fill:"#666"});
+    const g=$("#d2g").checked;$("#d2name").textContent=cur+(g?"+G":"");$("#d2desc").innerHTML=m.desc+(g?"<br><br><b>+G</b> lets sites evolve at different speeds, following a gamma distribution with shape α: +1 parameter.":"")+`<br><br>Free parameters in the substitution model: <b>${m.k+(g?1:0)}</b>`;
+    document.querySelectorAll("#d2 [data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m===cur));}
+  document.querySelectorAll("#d2 [data-m]").forEach(b=>b.addEventListener("click",()=>{cur=b.dataset.m;draw();}));
+  $("#d2g").addEventListener("change",()=>{$("#d2gbox").hidden=!$("#d2g").checked;draw();drawGamma();});
+  function normal(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  function gamma(a,r){if(a<1)return gamma(a+1,r)*Math.pow(r(),1/a);const d=a-1/3,c=1/Math.sqrt(9*d);for(;;){let x,v;do{x=normal(r);v=1+c*x;}while(v<=0);v=v*v*v;const u=r();if(u<1-.0331*x*x*x*x||Math.log(u)<.5*x*x+d*(1-v+Math.log(v)))return d*v;}}
+  function drawGamma(){const s=$("#d2gamma"),a=+$("#d2a").value;$("#d2av").textContent=a;clear(s);const r=rng(99);const H=110,cap=5;
+    for(let i=0;i<80;i++){const v=gamma(a,r)/a;const h=Math.min(v,cap)/cap*(H-10);el("rect",{x:i*8,y:H-h,width:6,height:Math.max(h,1),fill:v>2?"var(--bT)":v<.25?"#bbb":"var(--bC)"},s);}
+    el("line",{x1:0,y1:H-(H-10)/cap,x2:640,y2:H-(H-10)/cap,stroke:"#333","stroke-dasharray":"3 3"},s);txt(s,636,H-(H-10)/cap-4,"average rate",{"text-anchor":"end","font-size":11});}
+  $("#d2a").addEventListener("input",drawGamma);draw();
+})();
+
+/* ================= D3 ================= */
+(function(){
+  const n=1200,br=9;const raw=[["JC69",0,-3120.4],["K80",1,-3051.2],["HKY",4,-3040.7],["GTR",8,-3036.9],["JC69+G",1,-3080.2],["K80+G",2,-3010.5],["HKY+G",5,-2998.3],["GTR+G",9,-2992.1],["GTR+G+I",10,-2991.8]];
+  const rows=raw.map(([m,k,l])=>{const K=k+br;return{m,K,lnL:l,AIC:2*K-2*l,BIC:K*Math.log(n)-2*l};});
+  const notes={lnL:"GTR+G+I has the highest log-likelihood: the most complex model always fits at least as well. But is the tiny gain worth one extra parameter?",
+    AIC:"AIC picks GTR+G. Adding +I improved the fit by only 0.3 log-likelihood units, less than the penalty for one extra parameter.",
+    BIC:"BIC picks HKY+G, a simpler model. With 1,200 sites, BIC charges about 7 units per parameter (ln 1200), so GTR's extra rates aren't worth it. Either choice is defensible: report which criterion you used."};
+  function show(k){document.querySelectorAll("#d3 [data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
+    const sorted=rows.slice().sort((a,b)=>k==="lnL"?b.lnL-a.lnL:a[k]-b[k]);const tb=$("#d3tab");
+    tb.innerHTML="<tr><th>Model</th><th>Parameters (k)</th><th>lnL</th><th>AIC</th><th>BIC</th></tr>";
+    sorted.forEach((r,i)=>{const tr=tb.insertRow();if(i===0)tr.className="best";[r.m,r.K,r.lnL.toFixed(1),r.AIC.toFixed(1),r.BIC.toFixed(1)].forEach(v=>tr.insertCell().textContent=v);});
+    const s=$("#d3svg");clear(s);const best=k==="lnL"?sorted[0].lnL:sorted[0][k];const del=sorted.map(r=>({m:r.m,v:k==="lnL"?best-r.lnL:r[k]-best}));const mx=Math.max(...del.map(d=>d.v));
+    txt(s,10,16,k==="lnL"?"How much worse than the best fit (lnL units)":`Δ${k}: how much worse than the best`,{"font-size":12,fill:"#555"});
+    del.forEach((d,i)=>{const y=30+i*29;txt(s,78,y+15,d.m,{"text-anchor":"end","font-size":12});const w=(320-140)*d.v/mx;el("rect",{x:84,y:y+3,width:Math.max(w,2),height:18,rx:3,fill:i===0?"var(--good)":"#c9c5bb"},s);txt(s,88+Math.max(w,2),y+16,d.v.toFixed(1),{"font-size":11,fill:"#444"});});
+    const m=$("#d3msg");m.className="feedback "+(k==="lnL"?"":"good");m.textContent=notes[k];}
+  document.querySelectorAll("#d3 [data-k]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.k)));show("lnL");
+})();
+
+/* ================= QUIZ ================= */
+(function(){
+  const Q=[
+    {q:"What tells us that two species share a more recent common ancestor?",o:[["They share changes that the other species lack",1,"Right. A shared change most likely arose once, in an ancestor only they have in common."],["They have the same total number of mutations",0,"Equal counts can arise independently. What matters is which changes are shared."],["They are drawn next to each other on the tree",0,"Rotating a node can move neighbouring tips apart without changing the tree."]]},
+    {q:"True or false: rotating the branches around a node changes which species are most closely related.",o:[["True",0,"No. Rotation changes the picture only; every group stays the same."],["False",1,"Correct. The relationships are in the branching pattern, not in the order of tips."]]},
+    {q:"What does an internal node represent?",o:[["A species we sampled",0,"Sampled sequences are the tips."],["An inferred common ancestor",1,"Yes. We never sample it; we infer it from its descendants."],["A single mutation",0,"Mutations sit along branches, not at nodes."]]},
+    {q:"What does the scale bar on a phylogram usually measure?",o:[["Years",0,"Only a calibrated (molecular clock) tree shows time."],["Substitutions per site",1,"Right. Branch length is amount of change."],["Number of species",0,"Branch lengths measure change, not counts of species."]]},
+    {q:"Why do we include an outgroup?",o:[["To place the root and give the tree a direction",1,"Correct. The root lies on the branch to the outgroup."],["To increase bootstrap support",0,"An outgroup doesn't add support to ingroup nodes."],["To make the alignment shorter",0,"It has nothing to do with alignment length."]]},
+    {q:"When does midpoint rooting give the wrong root?",o:[["When lineages evolve at different rates",1,"Yes. A fast lineage stretches the longest path and drags the midpoint."],["When there are more than five species",0,"Number of species doesn't matter; unequal rates do."],["Whenever an outgroup is present",0,"With an outgroup you'd normally use outgroup rooting instead."]]},
+    {q:"True or false: a bootstrap value of 95% means there is a 95% chance that the group is real.",o:[["True",0,"No. It means 95% of resampled datasets recovered the group: the signal is consistent, but could still be misleading."],["False",1,"Correct. Bootstrap measures consistency of the data, not truth."]]},
+    {q:"How are columns chosen for a bootstrap replicate?",o:[["At random, with replacement, until the alignment is the original length",1,"Right. Some columns repeat, some are left out."],["Half the columns, chosen without replacement",0,"That is a different method (jackknifing)."],["Only the variable columns",0,"All columns can be drawn, variable or not."]]},
+    {q:"Two sequences differ at 10% of their sites. How many changes really happened?",o:[["Fewer than 10% per site",0,"Observed differences can only hide changes, never invent them."],["Exactly 10% per site",0,"Some sites may have changed more than once."],["Probably more than 10% per site",1,"Correct. Multiple hits at the same site are invisible, so models correct upwards."]]},
+    {q:"What does GTR+G allow that JC69 does not?",o:[["Different rates for each base pair, unequal base frequencies and rate variation among sites",1,"Yes: all three realistic features."],["Faster calculation",0,"It is slower: it has more parameters to estimate."],["Trees without an alignment",0,"Every model needs an alignment."]]},
+    {q:"Model A has a higher log-likelihood than Model B, but a higher (worse) BIC. Which should you choose?",o:[["Model A, because it fits better",0,"Better fit alone isn't enough: A's extra parameters aren't justified."],["Model B, because its extra fit isn't worth A's extra parameters",1,"Correct. Lower BIC wins."],["Whichever has more parameters",0,"Complexity is penalised, not rewarded."]]},
+    {q:"One site groups PAO1 with Pput, but every other informative site groups PAO1 with PA14. What is the most likely explanation?",o:[["The same change happened independently in PAO1 and Pput (homoplasy)",1,"Right. One conflicting site is weak evidence against many."],["PAO1 and Pput are really each other's closest relatives",0,"Many sites disagree; one site is outvoted."],["The alignment must be wrong",0,"Possible, but convergent change is far more common."]]}];
+  const box=$("#quizbox");let answered=0,score=0;
+  Q.forEach((it,qi)=>{const d=document.createElement("div");d.className="q";d.innerHTML=`<b>${qi+1}. ${it.q}</b>`;const opts=document.createElement("div");opts.className="opts";const why=document.createElement("div");why.className="why";why.setAttribute("aria-live","polite");
+    it.o.forEach(([t,ok,fb])=>{const b=document.createElement("button");b.textContent=t;b.addEventListener("click",()=>{if(d.dataset.done)return;d.dataset.done=1;answered++;if(ok)score++;
+      [...opts.children].forEach((x,k)=>{x.disabled=true;if(it.o[k][1])x.classList.add("right");});if(!ok)b.classList.add("wrongpick");b.disabled=false;
+      why.textContent=fb;why.style.color=ok?"var(--good)":"var(--bad)";$("#quizscore").textContent=`Score: ${score} / ${answered}`+(answered===Q.length?(score>=10?" · Excellent. On to Page 2!":" · Review the scenes for any you missed, then try Page 2."):"");});opts.appendChild(b);});
+    d.appendChild(opts);d.appendChild(why);box.appendChild(d);});
+})();
+</script>
+</body>
+</html>

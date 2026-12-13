@@ -15,11 +15,15 @@ knitr::opts_chunk$set(eval = FALSE)
 
 # Interactive Learning Resource
 
-[Interactive Tutorial: Building Phylogenetic Trees](https://peter-kille.github.io/Bioinformatics_TrainingWeb/page1-building-trees.html "Interactive Tutorial: Building Phylogenetic Trees")
+::: callout-tip
+## Start here: interactive phylogenetics tutorials
 
-[Interactive Tutorial: Phylogenetics to Phylogenomics Trees](https://peter-kille.github.io/Bioinformatics_TrainingWeb/page2-genes-to-genomes.html "Interactive Tutorial: Phylogenetics to Phylogenomics")
+Work through these three pages before the practical. They use one *Pseudomonas* example throughout and each ends with a short quiz.
 
-[Interactive Tutorial: Phylogenetic and Phylogenomic Bioinformatic Workflows Trees](https://peter-kille.github.io/Bioinformatics_TrainingWeb/page3-workflows.html "Interactive Tutorial: Phylogenetic and Phylogenomic Bioinformatic Workflows")
+1.  [Building and trusting a phylogenetic tree](page1-building-trees.html): building a tree from DNA changes, rooting, bootstrapping and models of evolution.
+2.  [From genes to genomes](page2-genes-to-genomes.html): choosing a marker gene, MLSA/MLST, core and accessory genes, and whole-genome SNPs.
+3.  [Workflows: from sequence files to a tree](page3-workflows.html): step-by-step commands for single-gene, core-genome and SNP trees.
+:::
 
 ::: {.callout-note collapse="true"}
 # Old Phylogenetics Lecture
@@ -41,9 +45,11 @@ For all the approaches, the overarching process follows the same principle steps
 
 2.  Create an alignment of the nucleotide sequences from all samples. **MAFFT** is a commonly used linux aligner. Remember to ensure your sequences are trimmed and orientated in the same direction !!
 
-3.  Construct a phylogeny. **RAxML-NG** is a great very scalable phylogenetic program. You may wish to optimize the phylogenetic model you use - there are specific programs to do this but we will not cover these in this course.
+3.  Choose a substitution model. **ModelTest-NG** compares models of DNA evolution (JC, HKY, GTR, with or without rate variation +G and invariant sites +I) and reports the best-fitting one for your alignment.
 
-4.  Visualize your tree. **Figtree** is a good program for visualizing trees on linux platform, but you could equally download you trees and visualise using **MEGAX**.
+4.  Construct a phylogeny. **RAxML-NG** is a great very scalable phylogenetic program. Use the model chosen by ModelTest-NG.
+
+5.  Visualize your tree. **Figtree** is a good program for visualizing trees on linux platform, but you could equally download you trees and visualise using **MEGAX**.
 
 # Single gene phylogeny
 
@@ -116,9 +122,31 @@ mafft [input multifasta] > [output alignment multifasta]
 Use MAFFT to align the 16S sequences you have extracted.
 :::
 
+## Choose a substitution model with **ModelTest-NG**
+
+4)  ModelTest-NG fits a range of nucleotide substitution models to your alignment and ranks them using information criteria (AIC, AICc and BIC). More complex models always fit better, so the criteria penalise extra parameters: the best model is the one with the **lowest** score, not the most complex one.
+
+```{bash}
+module load ModelTest-NG/0.2.0-dev_20220721-GCC-13.3.0
+```
+
+Basic usage for a nucleotide alignment:
+
+```{bash}
+modeltest-ng -i [input alignment] -d nt -p [number of threads/cpus] -o [prefix for output files]
+```
+
+The results are written to **[prefix].out**. Near the end of the file you will find the best model under each criterion (e.g. `HKY+G4`). Use the BIC or AIC choice consistently, and report which criterion you used.
+
+::: callout-important
+### Exercise: Choosing a model
+
+Run ModelTest-NG on your alignment. Which model is best according to BIC? Does AIC agree?
+:::
+
 ## Construct a phylogeny with **RAxML-NG**
 
-4)  RAxML-NG is a phylogenetic tree inference tool which uses maximum-likelihood (ML) optimality criterion.
+5)  RAxML-NG is a phylogenetic tree inference tool which uses maximum-likelihood (ML) optimality criterion.
 
 ```{bash}
 module load RAxML-NG/2.0.2-GCC-14.3.0
@@ -137,6 +165,8 @@ RAxML-NG v2 also has a `--fast` mode: a simplified tree search with early stoppi
 ```{bash}
 raxml-ng --fast --msa [input alignment] --model GTR --prefix [prefix for output files] --threads [number of threads/cpus]
 ```
+
+Replace `GTR` in these commands with the best model reported by ModelTest-NG (for example `--model HKY+G4`).
 
 RAxML-NG produces multiple output files. The file we are interested in has the extension **.support**. Use `mv` to change the extension **.nwk** on this file to indicate it is a phylogeny.
 
@@ -258,9 +288,11 @@ The procedure to create a bacterial pan-genome phylogeny is:
 
 3)  Predict and align the pangenome and construct a core gene alignment by processing the gff annotation files with **panaroo** using **MAFFT** alignment option.
 
-4)  Construct a phylogeny with **RAxML-NG**.
+4)  Choose a substitution model for the core gene alignment with **ModelTest-NG**.
 
-5)  Visualize your tree **Figtree**
+5)  Construct a phylogeny with **RAxML-NG**, using the chosen model.
+
+6)  Visualize your tree **Figtree**
 
 As you will see, many of the steps are the same as for a single-gene phylogeny. The only piece of new software required is panaroo.
 
@@ -322,9 +354,11 @@ One significant advantage of performing a SNP phylogeny is it can be performed w
 
 5)  Use **snp-sites** to align the SNPs
 
-6)  Construct a phylogeny with **RAxML-NG**.
+6)  Choose a substitution model for the SNP alignment with **ModelTest-NG**.
 
-7)  Visualize your tree with **Figtree**
+7)  Construct a phylogeny with **RAxML-NG**, using the chosen model.
+
+8)  Visualize your tree with **Figtree**
 
 snippy is a tool to identify variations between a reference genome in fasta format and genome sequence data in read format (fastq)
 
