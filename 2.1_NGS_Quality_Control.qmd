@@ -15,9 +15,20 @@ affiliation: "Cardiff University"
 knitr::opts_chunk$set(eval = FALSE)
 ```
 
-<iframe data-external="1" src="https://cardiff.cloud.panopto.eu/Panopto/Pages/Embed.aspx?id=87a22d5f-a684-45ec-a58e-af690122c542&amp;autoplay=false&amp;offerviewer=true&amp;showtitle=true&amp;showbrand=true&amp;captions=false&amp;interactivity=all" height="405" width="720" style="border: 1px solid #464646;" allowfullscreen allow="autoplay">
+# Interactive Learning Resource
 
+::: callout-tip
+## Illumina Sequencing and QC - Stage 1-5
+Stage 1-5:  [Illumina Sequencing and QC](https://vlad-chiriac.github.io/assembly-game/)
+:::
+
+::: {.callout-note collapse="true"}
+# Old Phylogenetics Lecture
+
+<iframe data-external="1" src="https://cardiff.cloud.panopto.eu/Panopto/Pages/Embed.aspx?id=87a22d5f-a684-45ec-a58e-af690122c542&amp;autoplay=false&amp;offerviewer=true&amp;showtitle=true&amp;showbrand=true&amp;captions=false&amp;interactivity=all" height="405" width="720" style="border: 1px solid #464646;" allowfullscreen allow="autoplay">
 </iframe>
+
+:::
 
 # Working with Quality Control
 
@@ -449,3 +460,4 @@ Do the same for the prokayotic and Mitochondrial data!
 # End of NGS QC.
 
 ## Time for coffee. You have earned yourselves cake!
+:::::::::::::::::

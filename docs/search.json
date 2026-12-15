@@ -1298,7 +1298,7 @@
     "href": "2.1_NGS_Quality_Control.html#time-for-coffee.-you-have-earned-yourselves-cake",
     "title": "NGS Quality Control",
     "section": "Time for coffee. You have earned yourselves cake!",
-    "text": "Time for coffee. You have earned yourselves cake!",
+    "text": "Time for coffee. You have earned yourselves cake!\n:::::::::::::::::",
     "crumbs": [
       "Session 2. NGS data",
       "NGS Quality Control"
@@ -2080,5 +2080,16 @@
     "title": "Commandline Tools and Scripting",
     "section": "How to extract a .tar.gz file on Linux?",
     "text": "How to extract a .tar.gz file on Linux?\nTo extract a .tar.gz file on Linux, you can use the “tar” command in the terminal. Here is the general syntax:\n```{bash}\ntar -xvzf filename.tar.gz\n```\nHere is a brief explanation of the options used:\n```{bash}\n-x: This option tells tar to extract the contents of the archive.\n\n-v: This option is for verbose output, which means that tar will display a list of the files being extracted as it does so.\n\n-z: This option tells tar to decompress the archive using gzip.\n\n-f: This option is used to specify the archive file to extract.\n```"
+  },
+  {
+    "objectID": "2.1_NGS_Quality_Control.html",
+    "href": "2.1_NGS_Quality_Control.html",
+    "title": "NGS Quality Control",
+    "section": "",
+    "text": "TipIllumina Sequencing and QC - Stage 1-5\n\n\n\nStage 1-5: Illumina Sequencing and QC\n\n\n\n\n\n\n\n\nNoteOld Phylogenetics Lecture",
+    "crumbs": [
+      "Session 2. NGS data",
+      "NGS Quality Control"
+    ]
   }
 ]

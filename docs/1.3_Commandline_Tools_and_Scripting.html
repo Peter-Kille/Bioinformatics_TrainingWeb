@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Prof.&nbsp;Peter Kille">
-<meta name="dcterms.date" content="2026-12-13">
+<meta name="dcterms.date" content="2026-12-15">
 
 <title>Commandline Tools and Scripting</title>
 <style>
@@ -173,7 +173,7 @@ background: darkred;
       <div>
       <div class="quarto-title-meta-heading">Published</div>
       <div class="quarto-title-meta-contents">
-        <p class="date">December 13, 2026</p>
+        <p class="date">December 15, 2026</p>
       </div>
     </div>
     
@@ -439,6 +439,7 @@ background: darkred;
   <li><a href="#gz-files" id="toc-gz-files" class="nav-link" data-scroll-target="#gz-files">gz files</a></li>
   <li><a href="#how-to-extract-a-.tar.gz-file-on-linux" id="toc-how-to-extract-a-.tar.gz-file-on-linux" class="nav-link" data-scroll-target="#how-to-extract-a-.tar.gz-file-on-linux">How to extract a .tar.gz file on Linux</a></li>
   </ul></li>
+  <li><a href="#running-code-when-you-need-to-have-a-coffee" id="toc-running-code-when-you-need-to-have-a-coffee" class="nav-link" data-scroll-target="#running-code-when-you-need-to-have-a-coffee">Running code when you need to have a coffee</a></li>
   </ul>
 </nav>
     </div>
@@ -819,9 +820,20 @@ Add this at end of line and it tell bash the command to continue on the next lin
 <span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="ex">-f:</span> This option is used to specify the archive file to extract.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-
-
 </section>
+</section>
+<section id="running-code-when-you-need-to-have-a-coffee" class="level1">
+<h1>Running code when you need to have a coffee</h1>
+<p>Often you have some code or script that will take some time to run and you want to shut down your computer and go for coffee or sleep (yes even informaticians sleep) but you want the code to continue to run. To make this work use the command <code>nohup</code>. The syntax is simple - here are 2 simple examples.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="co">#run this and you can close session and enjoy relax time</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nohup</span> <span class="pp">[</span><span class="ss">command/script</span><span class="pp">]</span> <span class="kw">&amp;</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="co"># this command will write any output or logs to a file called - logfile.txt</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="fu">nohup</span> <span class="pp">[</span><span class="ss">command/script</span><span class="pp">]</span> <span class="op">&gt;</span> logfile.txt <span class="dv">2</span><span class="op">&gt;&amp;</span><span class="dv">1</span> <span class="kw">&amp;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+
+
 </section>
 
 </main> <!-- /main -->
