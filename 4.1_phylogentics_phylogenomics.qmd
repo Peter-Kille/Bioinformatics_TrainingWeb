@@ -136,7 +136,7 @@ Basic usage for a nucleotide alignment:
 modeltest-ng -i [input alignment] -d nt -p [number of threads/cpus] -o [prefix for output files]
 ```
 
-The results are written to **[prefix].out**. Near the end of the file you will find the best model under each criterion (e.g. `HKY+G4`). Use the BIC or AIC choice consistently, and report which criterion you used.
+The results are written to **\[prefix\].out**. Near the end of the file you will find the best model under each criterion (e.g. `HKY+G4`). Use the BIC or AIC choice consistently, and report which criterion you used.
 
 ::: callout-important
 ### Exercise: Choosing a model
@@ -202,7 +202,7 @@ Here is an example of a cox1 mtDNA tree
 
 ![](images/Figtree_title.png){width="40%" fig-align="center"}
 
-Note the branches are labeled with the sequence names - this gives there relationship but is not very biologically informative. You may want to display the species name on the branches rather than the sequence title. To do this use you blast skills to retrieve the query name, subject name, subject scientific name and subject taxid for each sequence in a tab delimited (punctuated) format, concatenated these files and add a header row describing the elements of the .
+Note the branches are labeled with the sequence names - this gives there relationship but is not very biologically informative. You may want to display the species name on the branches rather than the sequence title. To do this use you blast skills to retrieve the query name, subject name, subject scientific name and subject taxid for each sequence in a tab delimited (punctuated) format, concatenated these files and add a header row describing the elements of the tree. If you construct this in nano and want to display the tabs you can use \<alt p\> to display the tab characters. **If you include evalues or percent identity these values include demical values - you must remove these or figtree will not accept your annotatiuon file**
 
 ::: {.callout-note collapse="true"}
 ## An example script for cox1
